@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dashboard – WorkThis</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='a11y.js') }}"></script>
+</head>
+<body data-page="dashboard" class="intro">
+  {% include 'nav.html' %}
+
+  <div class="bgfx" aria-hidden="true">
+    <svg class="plate bgplate bp1" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+    <svg class="plate bgplate bp2" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+  </div>
+
+  <main id="main">
+  {% include 'ftue.html' %}
+    {% if not latest %}
+      <div class="hero">
+        <div>
+          <h1>Welcome{{ ', ' + user_name if user_name else '' }}</h1>
+          <p class="sub">You do not have an active plan yet. It takes three steps.</p>
+        </div>
+        <div class="heroside">
+          <div class="hero-art" aria-hidden="true">
+            <svg class="barbell" viewBox="0 0 240 120" focusable="false">
+              <ellipse class="bb-shadow" cx="120" cy="112" rx="84" ry="5"/>
+              <g class="bb-lift">
+                <rect class="bb-bar" x="6" y="57" width="228" height="6" rx="3"/>
+                <rect class="bb-p1" x="34" y="22" width="14" height="76" rx="3"/>
+                <rect class="bb-p2" x="50" y="32" width="10" height="56" rx="3"/>
+                <rect class="bb-col" x="62" y="53" width="6" height="14" rx="1"/>
+                <rect class="bb-p1" x="192" y="22" width="14" height="76" rx="3"/>
+                <rect class="bb-p2" x="180" y="32" width="10" height="56" rx="3"/>
+                <rect class="bb-col" x="172" y="53" width="6" height="14" rx="1"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <section class="card" aria-labelledby="h-start">
+        <h2 id="h-start">Get your plan in 3 steps</h2>
+        <ol class="steps3" role="list">
+          <li><b>Check your BMI</b><span>Enter your height, weight and age on the Check BMI page.</span></li>
+          <li><b>Choose your goal</b><span>Pick weight loss, gain or maintenance, and how many days a week you can work out.</span></li>
+          <li><b>Follow your plan</b><span>Your weekly workouts, meals and daily calorie target appear here.</span></li>
+        </ol>
+        <a class="btn" href="{{ url_for('calculator') }}">Check my BMI</a>
+      </section>
+    {% else %}
+      <div class="hero">
+        <div>
+          <h1>Hi{{ ', ' + user_name if user_name else '' }}. Here is your week.</h1>
+          <p class="sub">Goal: {{ active_plan.goal_label if active_plan else 'Fitness' }} · Last check-in {{ latest.date_recorded.strftime('%Y-%m-%d') if latest.date_recorded else '' }}</p>
+        </div>
+        <div class="heroside">
+          <div class="hero-art" aria-hidden="true">
+            <svg class="barbell" viewBox="0 0 240 120" focusable="false">
+              <ellipse class="bb-shadow" cx="120" cy="112" rx="84" ry="5"/>
+              <g class="bb-lift">
+                <rect class="bb-bar" x="6" y="57" width="228" height="6" rx="3"/>
+                <rect class="bb-p1" x="34" y="22" width="14" height="76" rx="3"/>
+                <rect class="bb-p2" x="50" y="32" width="10" height="56" rx="3"/>
+                <rect class="bb-col" x="62" y="53" width="6" height="14" rx="1"/>
+                <rect class="bb-p1" x="192" y="22" width="14" height="76" rx="3"/>
+                <rect class="bb-p2" x="180" y="32" width="10" height="56" rx="3"/>
+                <rect class="bb-col" x="172" y="53" width="6" height="14" rx="1"/>
+              </g>
+            </svg>
+          </div>
+          <span class="datechip"><i aria-hidden="true"></i>{{ today_str }}</span>
+        </div>
+      </div>
+
+      <div class="ticker" role="group" aria-label="Motivation banner">
+        <div class="tk" id="tk-track" aria-hidden="true">
+          <div class="tkrow">
+            <span>No days off</span><b>✦</b><span>One more rep</span><b>✦</b><span>Track it</span><b>✦</b><span>Lift</span><b>✦</b><span>Move</span><b>✦</b><span>Rest</span><b>✦</b><span>Repeat</span><b>✦</b>
+            <span>No days off</span><b>✦</b><span>One more rep</span><b>✦</b><span>Track it</span><b>✦</b><span>Lift</span><b>✦</b><span>Move</span><b>✦</b><span>Rest</span><b>✦</b><span>Repeat</span><b>✦</b>
+          </div>
+        </div>
+        <button type="button" class="tpause" id="tpause" aria-pressed="false">Pause<span class="sr"> scrolling banner</span></button>
+      </div>
+
+      {% set normal = (latest.user_bmi_category == 'Normal weight') %}
+      {% set pc = 'pill' if normal else 'pill warn' %}
+      {% set p_g = active_plan.macros.protein if active_plan else 0 %}
+      {% set c_g = active_plan.macros.carbs if active_plan else 0 %}
+      {% set f_g = active_plan.macros.fat if active_plan else 0 %}
+      {% set tot = (p_g * 4 + c_g * 4 + f_g * 9) or 1 %}
+      {% set pp = (p_g * 4 / tot * 100)|round|int %}
+      {% set cp = (c_g * 4 / tot * 100)|round|int %}
+      {% set step_idx = prog_data.workout_step.index if prog_data else 1 %}
+      {% set step_tot = prog_data.workout_step.total if prog_data else 7 %}
+      {% set sub_idx = prog_data.workout_step.sub_index if prog_data and prog_data.workout_step.sub_index is defined else 1 %}
+      {% set sub_tot = prog_data.workout_step.sub_total if prog_data and prog_data.workout_step.sub_total is defined else 4 %}
+      {% set total_slots = step_tot * sub_tot %}
+      {% set completed_slots = ((step_idx - 1) * sub_tot) + sub_idx %}
+      {% set wpct = ((completed_slots / total_slots) * 100)|round|int %}
+
+      <div class="dash">
+        <!-- Horizontal 7-Day Plan Tracker -->
+        {% set active_dash_payload = {
+          "contextLabel": "Active Plan",
+          "subtitle": (active_plan.goal_label ~ " · " ~ active_plan.tdee ~ " kcal daily target") if active_plan else "",
+          "calories": active_plan.tdee if active_plan else 0,
+          "routines": active_plan.routines if active_plan else [],
+          "meals": active_plan.meals if active_plan else []
+        } %}
+        <section class="card c12" aria-labelledby="h-week"
+                 {% if active_plan %}data-saved-plan data-plan-payload='{{ active_dash_payload | tojson }}'{% endif %}>
+          <h2 id="h-week">Plan rotation<em>Day {{ step_idx }} of {{ step_tot }} · Task {{ sub_idx }}/{{ sub_tot }} · Click any day to inspect</em></h2>
+          {% if active_plan %}
+            {% set d_step = 3 if (active_plan.routines|length > 0 and active_plan.routines|length % 3 == 0) else 1 %}
+            <div class="wt-day-strip" role="list">
+              {% for day_routines in active_plan.routines | batch(d_step) %}
+                {% set formatted = day_routines | format_day_workouts %}
+                {% set short_cat = formatted.split(':')[0].split('(')[0].strip() %}
+                {% set is_rest = short_cat.lower().startswith('rest') %}
+                {% set is_cur = (loop.index == step_idx) %}
+                {% set is_done = (loop.index < step_idx) %}
+                <button type="button"
+                        class="wt-day-pill {% if is_cur %}is-current{% elif is_done %}is-done{% endif %}"
+                        data-saved-day="{{ loop.index0 }}"
+                        aria-label="Inspect Day {{ loop.index }}: {{ formatted }}">
+                  <div class="wt-day-pill-top">
+                    <span>Day {{ loop.index }}</span>
+                    <span class="wt-day-state">
+                      {% if is_cur %}Active{% elif is_done %}Done{% elif is_rest %}Rest{% else %}Next{% endif %}
+                    </span>
+                  </div>
+                  <div class="wt-day-pill-cat">{{ short_cat }}</div>
+                  <div class="wt-day-pill-sub">{{ 'Active recovery' if is_rest else (day_routines|length ~ ' exercises') }} &rarr;</div>
+                </button>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="sub">Generate a plan to unlock your 7-day training tracker.</p>
+          {% endif %}
+        </section>
+
+        <!-- Progressive Active Task Card (Balanced 2-Column Layout) -->
+        <section class="card today c12" aria-labelledby="h-today">
+          <svg class="plate" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+          <svg class="ecg" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="420" d="M0 22H90L104 22L116 5L132 37L146 22H240L252 22L264 9L278 33L290 22H400"/></svg>
+
+          {% if prog_data %}
+            {% set ws = prog_data.workout_step %}
+            <div class="wt-focus-grid">
+              <div>
+                <span class="eyebrow">Day {{ ws.index }} of {{ ws.total }} · Task {{ sub_idx }} of {{ sub_tot }} · {{ ws.category if ws.category is defined else 'Progressive Focus' }}</span>
+                <h2 id="h-today">Current workout &amp; meal focus</h2>
+                <p class="task" style="margin-bottom:.25rem;">
+                  {{ ws.active_title if ws.active_title is defined else ws.item }}
+                </p>
+                {% if ws.active_rx is defined and ws.active_rx %}
+                  <p style="margin:0;opacity:.86;font-size:.92rem;font-weight:500;">{{ ws.active_rx }}</p>
+                {% endif %}
+
+                {% if ws.exercises is defined and ws.exercises %}
+                  <div class="wt-ex-queue" aria-label="Today's exercise progression">
+                    {% for ex in ws.exercises %}
+                      <span class="wt-ex-chip {% if ex.done %}is-done{% elif ex.active %}is-active{% endif %}">
+                        {% if ex.done %}&#10003;{% elif ex.active %}&#9654;{% else %}&#9675;{% endif %}
+                        {{ ex.title }}
+                      </span>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="wt-focus-side">
+                <p class="wt-focus-meal-label">Current Meal Focus ({{ prog_data.meal_step.index }}/{{ prog_data.meal_step.total }})</p>
+                <p class="wt-focus-meal-title">{{ prog_data.meal_step.item }}</p>
+                <ul class="macros" role="list" style="margin-top:0;">
+                  <li>{{ p_g }} g protein</li>
+                  <li>{{ c_g }} g carbs</li>
+                  <li>{{ f_g }} g fat</li>
+                </ul>
+                <div class="acts" style="margin-top:.85rem;">
+                  <form action="{{ url_for('progressive_next') }}" method="POST" style="margin:0;">
+                    <button type="submit" class="btn">Complete &amp; Next Step</button>
+                  </form>
+                  <a class="go" href="{{ url_for('plan') }}">See full plan</a>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <span class="eyebrow">Get Started</span>
+            <h2 id="h-today">No active plan yet</h2>
+            <p class="task">Calculate your BMI first</p>
+            <div class="acts"><a class="btn" href="{{ url_for('calculator') }}">Check my BMI</a></div>
+          {% endif %}
+        </section>
+
+        <!-- 4 Scoreboard Stat Cards -->
+        <section class="card stat c3" aria-labelledby="h-bmi">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 0116 0M12 17l4-6"/></svg></span>
+          <h2 id="h-bmi">BMI</h2>
+          <p class="val">{{ latest.user_bmi }}</p>
+          <p class="meta"><span class="{{ pc }}">{{ latest.user_bmi_category }}</span></p>
+        </section>
+
+        <section class="card stat c3" aria-labelledby="h-wt">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M6 21h12M5 8h14M5 8l-2.5 6a3 3 0 005 0L5 8zM19 8l-2.5 6a3 3 0 005 0L19 8z"/></svg></span>
+          <h2 id="h-wt">Current weight</h2>
+          <p class="val">{{ latest.user_weight }}<span class="unit">kg</span></p>
+          <p class="meta {% if delta <= 0 %}up{% endif %}">
+            {% if delta == 0 %}No change yet{% else %}{{ '+' if delta > 0 else '' }}{{ delta }} kg since start{% endif %}
+          </p>
+        </section>
+
+        <section class="card stat c3" aria-labelledby="h-kc">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg></span>
+          <h2 id="h-kc">Daily calorie target</h2>
+          <p class="val">{{ "{:,}".format(active_plan.tdee if active_plan else latest.tdee_score) }}<span class="unit">kcal</span></p>
+          <p class="meta">{{ p_g }} g protein</p>
+        </section>
+
+        <section class="card stat c3" aria-labelledby="h-ss">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+          <h2 id="h-ss">Cycle progress</h2>
+          <p class="val">D{{ step_idx }} · {{ sub_idx }}/{{ sub_tot }}</p>
+          <div class="mini" role="progressbar" aria-label="Cycle progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ wpct }}">
+            <i style="width:{{ wpct }}%"></i>
+          </div>
+        </section>
+
+        <!-- BMI Gauge Card -->
+        {% set pin_left = [0, [100, ((latest.user_bmi|float - 15) / 25 * 100)]|min]|max %}
+        <section class="card c4" aria-labelledby="h-prog">
+          <h2 id="h-prog">BMI status<em>{{ latest.user_weight }} kg</em></h2>
+          <div class="prog">
+            <div class="progtxt">
+              <span class="{{ pc }}">{{ latest.user_bmi_category }}</span>
+              <p class="sub">Every check-in updates your metric history and calorie target in MySQL.</p>
+            </div>
+            <div class="gauge" role="img" aria-label="BMI {{ latest.user_bmi }} on a scale from 15 to 40">
+              <div class="gbar">
+                <i style="width:14%;background:var(--g1)"></i>
+                <i style="width:26%;background:var(--g2)"></i>
+                <i style="width:20%;background:var(--g3)"></i>
+                <i style="flex:1;background:var(--g4)"></i>
+                <span class="gpin" style="left:{{ pin_left }}%"></span>
+              </div>
+              <div class="gtick"><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Weight Trend Sparkline Card -->
+        <section class="card c4" aria-labelledby="h-tr">
+          <h2 id="h-tr">Weight trend<em>{{ 'steady' if delta == 0 else ('+' if delta > 0 else '') ~ delta ~ ' kg' }}</em></h2>
+          {% if spark %}
+            <div class="trend">
+              <svg viewBox="0 0 300 110" role="img" aria-label="Weight trend, {{ spark.first_w }} kg to {{ spark.latest_w }} kg">
+                <defs>
+                  <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" style="stop-color:var(--acc);stop-opacity:.28"/>
+                    <stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/>
+                  </linearGradient>
+                </defs>
+                <g stroke="var(--line)" stroke-width="1">
+                  <line x1="12" x2="288" y1="22" y2="22"/>
+                  <line x1="12" x2="288" y1="55" y2="55"/>
+                  <line x1="12" x2="288" y1="88" y2="88"/>
+                </g>
+                <polygon points="{{ spark.area }}" fill="url(#tg)"/>
+                <polyline points="{{ spark.line }}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+                {% for px, py in spark.pts[:-1] %}
+                  <circle cx="{{ px }}" cy="{{ py }}" r="3" fill="var(--card)" stroke="var(--acc)" stroke-width="2"/>
+                {% endfor %}
+                <circle cx="{{ spark.last[0] }}" cy="{{ spark.last[1] }}" r="9" fill="var(--acc)" opacity=".18"/>
+                <circle cx="{{ spark.last[0] }}" cy="{{ spark.last[1] }}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>
+              </svg>
+              <div class="trendfoot"><span>Low {{ spark.min_w }} kg</span><span>{{ spark.count }} check-ins</span><span>High {{ spark.max_w }} kg</span></div>
+            </div>
+          {% else %}
+            <p class="sub">Add another check-in to see your trend.</p>
+          {% endif %}
+        </section>
+
+        <!-- Nutrition Donut Card -->
+        <section class="card c4" aria-labelledby="h-nu">
+          <h2 id="h-nu">Nutrition today<em>{{ "{:,}".format(active_plan.tdee if active_plan else latest.tdee_score) }} kcal</em></h2>
+          {% if active_plan %}
+            <div class="nutri">
+              <div class="donut" style="background:conic-gradient(var(--acc) 0 {{ pp }}%, var(--hi) {{ pp }}% {{ pp + cp }}%, var(--ink) {{ pp + cp }}% 100%)" role="img" aria-label="Macro split">
+                <div><b>{{ "{:,}".format(active_plan.tdee) }}</b><span>kcal</span></div>
+              </div>
+              <div class="leg">
+                <div><i style="background:var(--acc)"></i>Protein<b>{{ p_g }} g</b></div>
+                <div><i style="background:var(--hi)"></i>Carbs<b>{{ c_g }} g</b></div>
+                <div><i style="background:var(--ink)"></i>Fat<b>{{ f_g }} g</b></div>
+              </div>
+            </div>
+            {% set day_offset = ((step_idx - 1) * 4) if (active_plan.meals|length > 4) else 0 %}
+            {% set day_meals = active_plan.meals[day_offset : day_offset + 4] %}
+            {% if day_meals %}
+              {% set first_meal = day_meals[0] %}
+              {% set m_parts = first_meal.split(':', 1) %}
+              {% set first_slot = m_parts[0].strip() if m_parts|length > 1 else 'Meal 1' %}
+              {% set first_dish = m_parts[1].strip() if m_parts|length > 1 else first_meal %}
+              <div class="wt-meal-cycler" id="wt-meal-cycler" data-meals='{{ day_meals | tojson }}'>
+                <div class="wt-meal-cycler-top">
+                  <span class="wt-meal-slot-tag" id="wt-meal-slot">{{ first_slot }} · 1/{{ day_meals|length }}</span>
+                  {% if day_meals|length > 1 %}
+                    <button type="button" class="wt-meal-cycle-btn" id="wt-meal-cycle-btn" aria-label="Cycle to next meal">
+                      Next meal &rarr;
+                    </button>
+                  {% endif %}
+                </div>
+                <p class="wt-meal-dish" id="wt-meal-dish">{{ first_dish }}</p>
+              </div>
+            {% endif %}
+          {% endif %}
+        </section>
+
+        <!-- Log Progress & Saved Plans -->
+        <section class="card c4" aria-labelledby="h-log">
+          <h2 id="h-log">Log progress</h2>
+          <form id="log-weight-form" class="wt-log-form" action="{{ url_for('log_weight') }}" method="POST">
+            <label>Weight today (kg)
+              <input name="w" type="number" inputmode="decimal" step="0.1" min="20" max="400" required>
+            </label>
+          </form>
+          <div class="wt-log-btns">
+            <button type="submit" form="log-weight-form" class="btn">Add to history</button>
+            {% if metrics|length > 1 %}
+              <form action="{{ url_for('undo_weight') }}" method="POST" style="display:contents;">
+                <button type="submit" class="btn ghost">Undo last</button>
+              </form>
+            {% endif %}
+          </div>
+
+          <h2 class="wt-saved-head">Saved plans<em>Tap a day</em></h2>
+          {% if saved_plans %}
+            <ul class="plain saved-plan-index">
+              {% for sp in saved_plans[:3] %}
+                {% set sp_payload = {
+                  "contextLabel": "Saved Plan · " ~ sp.date_label,
+                  "subtitle": sp.goal_label ~ " · " ~ sp.calories_daily ~ " kcal daily target",
+                  "calories": sp.calories_daily,
+                  "routines": sp.routines,
+                  "meals": sp.meals
+                } %}
+                <li class="saved-plan-entry" data-saved-plan data-plan-payload='{{ sp_payload | tojson }}'>
+                  <div class="saved-plan-meta">
+                    <b style="min-width:84px">{{ sp.date_label }}</b>
+                    <span>{{ sp.goal_label }} · {{ sp.calories_daily }} kcal</span>
+                  </div>
+                  {% if sp.routines %}
+                    {% set sp_step = 3 if (sp.routines|length > 0 and sp.routines|length % 3 == 0) else 1 %}
+                    <div class="saved-plan-days" role="group" aria-label="Days in plan from {{ sp.date_label }}">
+                      {% for day_routines in sp.routines | batch(sp_step) %}
+                        <button type="button" class="day-chip" data-saved-day="{{ loop.index0 }}" title="{{ day_routines | format_day_workouts }}">
+                          D{{ loop.index }}
+                        </button>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="sub">No saved plans yet.</p>
+          {% endif %}
+        </section>
+
+        <!-- Right Column: Top 5 Most Notable UNLOCKED Achievements + 5-Row Recent History -->
+        <div class="c8 wt-right-stack">
+          {% set total_logs = metrics|length if metrics else 0 %}
+          {% set plan_count = saved_plans|length if saved_plans else 0 %}
+          {% set weight_diff = ((delta|abs)|round(1)) if total_logs >= 2 else 0.0 %}
+          {% set latest_bmi = (latest.user_bmi|float) if latest else 0.0 %}
+          {% set latest_tdee = (latest.tdee_score|int) if latest else 0 %}
+
+          {% set pns = namespace(has_gain=false, has_maint=false) %}
+          {% if saved_plans %}
+            {% for sp in saved_plans %}
+              {% set gl = (sp.goal_label or '')|lower %}
+              {% if 'gain' in gl or 'bulk' in gl %}{% set pns.has_gain = true %}{% endif %}
+              {% if 'maint' in gl %}{% set pns.has_maint = true %}{% endif %}
+            {% endfor %}
+          {% endif %}
+
+          {% set ranked_badges = [
+            ('WorkThis Legend', 'trophy', total_logs >= 365 and plan_count >= 30 and normal, '365+ check-ins, 30+ plans, and Normal BMI.', total_logs ~ '/365 logs'),
+            ('Apex Athlete', 'trophy', total_logs >= 250 and plan_count >= 25, 'Log 250+ check-ins and save 25+ plans.', total_logs ~ '/250 logs'),
+            ('Titan Tier', 'trophy', total_logs >= 150 and weight_diff >= 20.0, 'Log 150+ check-ins and shift 20+ kg.', total_logs ~ '/150 logs'),
+            ('Century Club', 'trophy', total_logs >= 100 and plan_count >= 15, 'Log 100+ check-ins and save 15+ plans.', total_logs ~ '/100 logs'),
+            ('Dedicated', 'star', total_logs >= 75 and weight_diff >= 15.0, 'Log 75+ check-ins and shift 15+ kg.', total_logs ~ '/75 logs'),
+            ('Iron Discipline', 'star', total_logs >= 50 and plan_count >= 10, 'Log 50+ check-ins and save 10+ plans.', total_logs ~ '/50 logs'),
+            ('Transform 20', 'trend', weight_diff >= 20.0 and normal, 'Achieve a 20+ kg shift while in Normal BMI.', weight_diff ~ '/20 kg'),
+            ('Transform 15', 'trend', weight_diff >= 15.0 and normal, 'Achieve a 15+ kg shift while in Normal BMI.', weight_diff ~ '/15 kg'),
+            ('Balanced Engine', 'heart', normal and latest_tdee >= 2500, 'Maintain Normal BMI with a 2,500+ kcal TDEE.', latest_tdee ~ ' kcal'),
+            ('Dual Threat', 'bolt', total_logs >= 15 and plan_count >= 5, 'Log 15+ check-ins and save 5+ plans.', total_logs ~ '/15 logs · ' ~ plan_count ~ '/5 plans'),
+
+            ('365 Check-Ins', 'trophy', total_logs >= 365, 'Log 365 weight check-ins.', ([total_logs, 365]|min) ~ '/365 logs'),
+            ('Master Coach', 'trophy', plan_count >= 50, 'Save 50 personalized fitness plans.', ([plan_count, 50]|min) ~ '/50 plans'),
+            ('40 kg Shift', 'trophy', weight_diff >= 40.0, 'Achieve a 40 kg net weight shift from your start.', weight_diff ~ '/40 kg'),
+            ('3,600 TDEE', 'trophy', latest_tdee >= 3600, 'Reach a daily energy target of 3,600+ kcal.', latest_tdee ~ '/3600 kcal'),
+            ('250 Check-Ins', 'trophy', total_logs >= 250, 'Log 250 weight check-ins.', ([total_logs, 250]|min) ~ '/250 logs'),
+            ('Year Planner', 'trophy', plan_count >= 35, 'Save 35 personalized fitness plans.', ([plan_count, 35]|min) ~ '/35 plans'),
+            ('35 kg Shift', 'trophy', weight_diff >= 35.0, 'Achieve a 35 kg net weight shift from your start.', weight_diff ~ '/35 kg'),
+            ('3,300 TDEE', 'trophy', latest_tdee >= 3300, 'Reach a daily energy target of 3,300+ kcal.', latest_tdee ~ '/3300 kcal'),
+            ('Sub-21 BMI', 'trophy', normal and latest_bmi < 21.0, 'Reach a Normal BMI under 21.0.', 'BMI ' ~ latest_bmi),
+            ('180 Check-Ins', 'trophy', total_logs >= 180, 'Log 180 weight check-ins.', ([total_logs, 180]|min) ~ '/180 logs'),
+            ('30 kg Shift', 'trophy', weight_diff >= 30.0, 'Achieve a 30 kg net weight shift from your start.', weight_diff ~ '/30 kg'),
+
+            ('Season Planner', 'star', plan_count >= 25, 'Save 25 personalized fitness plans.', ([plan_count, 25]|min) ~ '/25 plans'),
+            ('28 kg Shift', 'star', weight_diff >= 28.0, 'Achieve a 28 kg net weight shift from your start.', weight_diff ~ '/28 kg'),
+            ('3,000 TDEE', 'star', latest_tdee >= 3000, 'Reach a daily energy target of 3,000+ kcal.', latest_tdee ~ '/3000 kcal'),
+            ('Sub-22 BMI', 'star', normal and latest_bmi < 22.0, 'Reach a Normal BMI under 22.0.', 'BMI ' ~ latest_bmi),
+            ('120 Check-Ins', 'bolt', total_logs >= 120, 'Log 120 weight check-ins.', ([total_logs, 120]|min) ~ '/120 logs'),
+            ('Architect', 'star', plan_count >= 18, 'Save 18 personalized fitness plans.', ([plan_count, 18]|min) ~ '/18 plans'),
+            ('25 kg Shift', 'star', weight_diff >= 25.0, 'Achieve a 25 kg net weight shift from your start.', weight_diff ~ '/25 kg'),
+            ('90 Check-Ins', 'bolt', total_logs >= 90, 'Log 90 weight check-ins.', ([total_logs, 90]|min) ~ '/90 logs'),
+            ('2,800 TDEE', 'bolt', latest_tdee >= 2800, 'Reach a daily energy target of 2,800+ kcal.', latest_tdee ~ '/2800 kcal'),
+            ('20 kg Shift', 'bolt', weight_diff >= 20.0, 'Achieve a 20 kg net weight shift from your start.', weight_diff ~ '/20 kg'),
+
+            ('60 Check-Ins', 'star', total_logs >= 60, 'Log 60 weight check-ins.', ([total_logs, 60]|min) ~ '/60 logs'),
+            ('Strategist', 'plan', plan_count >= 12, 'Save 12 personalized fitness plans.', ([plan_count, 12]|min) ~ '/12 plans'),
+            ('18 kg Shift', 'trend', weight_diff >= 18.0, 'Achieve an 18 kg net weight shift from your start.', weight_diff ~ '/18 kg'),
+            ('Sub-23 BMI', 'heart', normal and latest_bmi < 23.0, 'Reach a Normal BMI under 23.0.', 'BMI ' ~ latest_bmi),
+            ('2,500 TDEE', 'bolt', latest_tdee >= 2500, 'Reach a daily energy target of 2,500+ kcal.', latest_tdee ~ '/2500 kcal'),
+            ('40 Check-Ins', 'star', total_logs >= 40, 'Log 40 weight check-ins.', ([total_logs, 40]|min) ~ '/40 logs'),
+            ('15 kg Shift', 'trend', weight_diff >= 15.0, 'Achieve a 15 kg net weight shift from your start.', weight_diff ~ '/15 kg'),
+            ('Routine Builder', 'plan', plan_count >= 8, 'Save 8 personalized fitness plans.', ([plan_count, 8]|min) ~ '/8 plans'),
+            ('Sub-24 BMI', 'heart', normal and latest_bmi < 24.0, 'Reach a Normal BMI under 24.0.', 'BMI ' ~ latest_bmi),
+
+            ('25 Check-Ins', 'check', total_logs >= 25, 'Log 25 weight check-ins.', ([total_logs, 25]|min) ~ '/25 logs'),
+            ('Plan Collector', 'plan', plan_count >= 5, 'Save 5 personalized workout and meal plans.', ([plan_count, 5]|min) ~ '/5 plans'),
+            ('15 Check-Ins', 'check', total_logs >= 15, 'Log 15 weight check-ins.', ([total_logs, 15]|min) ~ '/15 logs'),
+            ('Mass Builder', 'bolt', pns.has_gain, 'Generate and save a Weight Gain plan.', 'Saved'),
+            ('Steady Cruise', 'heart', pns.has_maint, 'Generate and save a Maintenance plan.', 'Saved'),
+            ('Healthy Zone', 'heart', normal, 'Reach or maintain a Normal weight BMI category.', latest.user_bmi_category),
+            ('Momentum', 'trend', weight_diff > 0, 'Record a measurable weight change across check-ins.', weight_diff ~ ' kg shifted'),
+            ('5 Check-Ins', 'star', total_logs >= 5, 'Record 5 weight check-ins to establish a trend.', ([total_logs, 5]|min) ~ '/5 logs'),
+            ('Plan Ready', 'plan', plan_count >= 1, 'Generate and save your first 7-day plan.', ([plan_count, 1]|min) ~ '/1 plan'),
+            ('First Step', 'check', total_logs >= 1, 'Log your starting weight and BMI check-in.', ([total_logs, 1]|min) ~ '/1 check-in')
+          ] %}
+
+          {% set uns = namespace(items=[]) %}
+          {% for b in ranked_badges %}
+            {% if b[2] %}
+              {% set uns.items = uns.items + [b] %}
+            {% endif %}
+          {% endfor %}
+
+          {% set total_unlocked = uns.items|length %}
+          {% set top_unlocked = uns.items[:5] %}
+
+          <section class="card" aria-labelledby="h-ach">
+            <h2 id="h-ach">
+              Notable achievements
+              <em>
+                {% if total_unlocked > 5 %}Top 5 of {{ total_unlocked }} unlocked{% else %}{{ total_unlocked }} unlocked{% endif %}
+                · <a href="{{ url_for('profile') }}#h-prof-badges" style="color:var(--acc);font-weight:700;text-decoration:none;">View all 51 &rarr;</a>
+              </em>
+            </h2>
+
+            {% if top_unlocked %}
+              {% set first_nb = top_unlocked[0] %}
+              <div class="wt-ach-strip" id="wt-ach-strip" role="group" aria-label="Notable unlocked achievements">
+                {% for b in top_unlocked %}
+                  <button type="button"
+                          class="wt-ach-btn is-unlocked{{ ' is-selected' if loop.first else '' }}"
+                          aria-pressed="{{ 'true' if loop.first else 'false' }}"
+                          data-ach-title="{{ b[0] }}"
+                          data-ach-status="Unlocked"
+                          data-ach-desc="{{ b[3] }}"
+                          data-ach-prog="{{ b[4] }}">
+                    <span class="wt-ach-ic" aria-hidden="true">
+                      {% if b[1] == 'check' %}
+                        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+                      {% elif b[1] == 'plan' %}
+                        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 12h6M9 16h4"/></svg>
+                      {% elif b[1] == 'star' %}
+                        <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/></svg>
+                      {% elif b[1] == 'trend' %}
+                        <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
+                      {% elif b[1] == 'heart' %}
+                        <svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.5C.6 9.3 2.4 5.5 6 5.5c2.1 0 3.6 1.1 4.5 2.4.9-1.3 2.4-2.4 4.5-2.4 3.6 0 5.4 3.8 3.5 7C19 16.65 12 21 12 21z"/></svg>
+                      {% elif b[1] == 'bolt' %}
+                        <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                      {% else %}
+                        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 010-5H6m12 5h1.5a2.5 2.5 0 000-5H18M6 4h12v6a6 6 0 01-12 0V4zm6 12v4m-4 0h8"/></svg>
+                      {% endif %}
+                    </span>
+                    <span class="wt-ach-name">{{ b[0] }}</span>
+                    <span class="wt-ach-state">Unlocked</span>
+                  </button>
+                {% endfor %}
+              </div>
+
+              <div class="wt-ach-detail" id="wt-ach-detail" aria-live="polite">
+                <div class="wt-ach-detail-main">
+                  <span class="pill" id="wt-ach-detail-pill">Unlocked</span>
+                  <span class="wt-ach-detail-desc" id="wt-ach-detail-desc">
+                    <strong>{{ first_nb[0] }}:</strong> {{ first_nb[3] }}
+                  </span>
+                </div>
+                <span class="wt-ach-detail-prog" id="wt-ach-detail-prog">{{ first_nb[4] }}</span>
+              </div>
+            {% else %}
+              <p class="sub" style="margin:0;">No achievements unlocked yet. Log a check-in or save a plan to earn your first badge.</p>
+            {% endif %}
+          </section>
+
+          <!-- Recent History Table (5 Rows) -->
+          <section class="card wt-hist-card" aria-labelledby="h-hist">
+            <h2 id="h-hist">Recent history<em>Last 5 check-ins</em></h2>
+            <div class="tbl">
+              <table>
+                <caption class="sr">Recent weight check-ins</caption>
+                <thead>
+                  <tr><th scope="col">Date</th><th scope="col">Weight</th><th scope="col">BMI</th><th scope="col">Category</th></tr>
+                </thead>
+                <tbody>
+                  {% for x in metrics[-5:]|reverse %}
+                    <tr>
+                      <td>{{ x.date_recorded.strftime('%Y-%m-%d') if x.date_recorded else '' }}</td>
+                      <td>{{ x.user_weight }} kg</td>
+                      <td>{{ x.user_bmi }}</td>
+                      <td>{{ x.user_bmi_category }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- Coach Tip -->
+        <section class="card coach c12" aria-labelledby="h-coach">
+          <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></span>
+          <div>
+            <h2 id="h-coach">Coach tip</h2>
+            <p>{{ active_plan.tip if active_plan else 'Log your BMI to receive tailored guidance.' }}</p>
+          </div>
+        </section>
+      </div>
+      <p class="help">Not sure what BMI or calories mean? <a href="{{ url_for('calculator') }}#guide">Read the quick guide</a>. General guidance only, not medical advice.</p>
+    {% endif %}
+  </main>
+
+  {% include 'planprev.html' %}
+  <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='planprev.js') }}" defer></script>
+</body>
+</html>

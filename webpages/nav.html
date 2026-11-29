@@ -1,0 +1,11 @@
+<nav aria-label="Main">
+  <div class="logo">WorkThis<i></i></div>
+  <a href="{{ url_for('dashboard') }}" class="{% if page == 'dashboard' %}on{% endif %}" {% if page == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+  <a href="{{ url_for('calculator') }}" class="{% if page == 'calculator' %}on{% endif %}" {% if page == 'calculator' %}aria-current="page"{% endif %}>Check BMI</a>
+  <a href="{{ url_for('plan') }}" class="{% if page == 'plan' %}on{% endif %}" {% if page == 'plan' %}aria-current="page"{% endif %}>My plan</a>
+  <a href="{{ url_for('profile') }}" class="{% if page == 'profile' %}on{% endif %}" {% if page == 'profile' %}aria-current="page"{% endif %}>Profile</a>
+  {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('admin') }}" class="{% if page == 'admin' %}on{% endif %}" {% if page == 'admin' %}aria-current="page"{% endif %}>Admin</a>
+  {% endif %}
+  <a id="logout" class="navout" href="{{ url_for('logout') }}">Log out</a>
+</nav>

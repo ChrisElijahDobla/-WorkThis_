@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My plan – WorkThis</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='a11y.js') }}"></script>
+</head>
+<body data-page="plan" class="intro">
+  {% include 'nav.html' %}
+  <div class="bgfx" aria-hidden="true">
+    <svg class="plate bgplate bp1" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+    <svg class="plate bgplate bp2" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+  </div>
+  <main id="main">
+    {% include 'ftue.html' %}
+
+    {% if preview %}
+      {% set pm = preview.metrics %}
+      {% set preview_payload = {
+        "contextLabel": "Plan Preview",
+        "subtitle": preview.goal_label ~ " · " ~ pm.tdee ~ " kcal daily target",
+        "calories": pm.tdee,
+        "routines": preview.routines,
+        "meals": preview.meals
+      } %}
+
+      <div id="plan-preview-root"
+           data-auto-open="true"
+           data-plan-payload='{{ preview_payload | tojson }}'>
+
+        <!-- PLAN PREVIEW MODE (Not yet saved to MySQL) -->
+        <h1>Review your plan</h1>
+        <p class="sub">Preview generated for {{ preview.goal_label|lower }} ({{ preview.inputs.days }} workout days/week) · Source: {{ preview.source }}</p>
+
+        <div class="card today wt-plan-focus" style="margin-bottom:1.25rem;">
+          <span class="eyebrow">Plan Preview · Not Yet Saved</span>
+          <h2>Accept or reject this recommendation</h2>
+          <p style="margin:.4rem 0 0;opacity:.92;max-width:62ch;">Review the BMI evaluation, daily calorie target, workouts, and meals below. Accepting saves this plan to your history; rejecting discards it so you can adjust your inputs.</p>
+          <div class="acts">
+            <form action="{{ url_for('confirm_plan') }}" method="POST" style="margin:0;">
+              <button type="submit" class="btn">Accept &amp; Save Plan</button>
+            </form>
+            <form action="{{ url_for('reject_plan') }}" method="POST" style="margin:0;">
+              <button type="submit" class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.65);">Reject Plan</button>
+            </form>
+            <button type="button" class="btn ghost" id="btn-open-day1" style="color:#fff;border-color:rgba(255,255,255,.65);">Day 1 Snapshot</button>
+          </div>
+        </div>
+
+        {% set pin_left = [0, [100, ((pm.bmi|float - 15) / 25 * 100)]|min]|max %}
+        <div class="card" style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+          <div class="big">{{ pm.bmi }}</div>
+          <div>
+            <span class="pill {% if pm.category != 'Normal weight' %}warn{% endif %}">{{ pm.category }}</span>
+            <p style="margin:8px 0 0;color:var(--mute)">{{ preview.inputs.w }} kg at {{ preview.inputs.h }} cm</p>
+          </div>
+          <div class="gauge" role="img" aria-label="BMI {{ pm.bmi }} on a scale from 15 to 40">
+            <div class="gbar">
+              <i style="width:14%;background:var(--g1)"></i>
+              <i style="width:26%;background:var(--g2)"></i>
+              <i style="width:20%;background:var(--g3)"></i>
+              <i style="flex:1;background:var(--g4)"></i>
+              <span class="gpin" style="left:{{ pin_left }}%"></span>
+            </div>
+            <div class="gtick"><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span></div>
+          </div>
+        </div>
+
+        <div class="note">{{ preview.tip }}</div>
+
+        <!-- Learn More Expansion Control -->
+        <div class="card learn-more-bar" style="margin-top:1rem;">
+          <div>
+            <h2 style="margin:0 0 .2rem;">7-Day Routine &amp; Nutrition Breakdown</h2>
+            <p style="margin:0;color:var(--mute);font-size:.9rem;">Expand to inspect all 7 days ({{ preview.inputs.days }} workout days + {{ 7 - preview.inputs.days }} rest days) and click any day for visual previews.</p>
+          </div>
+          <button type="button" class="btn" id="btn-learn-more" aria-expanded="false" aria-controls="preview-full-routine">Learn More</button>
+        </div>
+
+        {% set p_g = preview.macros.protein %}
+        {% set c_g = preview.macros.carbs %}
+        {% set f_g = preview.macros.fat %}
+        {% set tot = (p_g * 4 + c_g * 4 + f_g * 9) or 1 %}
+        {% set pp = (p_g * 4 / tot * 100)|round(1) %}
+        {% set cc = (c_g * 4 / tot * 100)|round(1) %}
+        {% set p_step = 3 if (preview.routines|length > 0 and preview.routines|length % 3 == 0) else 1 %}
+
+        <div id="preview-full-routine" class="routine-expand" aria-hidden="true">
+          <div class="routine-expand-inner">
+            <div class="row" style="align-items:start;">
+              <div class="card">
+                <h2>Weekly workouts<em>Click any day to inspect</em></h2>
+                <ul class="plain day-list">
+                  {% for day_routines in preview.routines | batch(p_step) %}
+                    {% set formatted_day = day_routines | format_day_workouts %}
+                    {% set first_item = (day_routines[0] or '') | trim %}
+                    {% set is_rest_day = first_item.lower().startswith('rest') %}
+                    {% set has_sep = ' — ' in first_item %}
+                    {% set cat_title = (first_item.split(' — ', 1)[0] | trim) if has_sep else ('Rest Day' if is_rest_day else formatted_day) %}
+                    {% set first_detail = (first_item.split(' — ', 1)[1] | trim) if has_sep else '' %}
+                    {% set rx_label = (first_detail.split(',', 1)[1] | trim) if ',' in first_detail else '' %}
+                    {% set raw_first_ex = (first_detail.split(',', 1)[0] | trim) if has_sep else '' %}
+                    {% set first_ex = (raw_first_ex[0]|upper ~ raw_first_ex[1:]) if raw_first_ex else '' %}
+                    {% set extra_count = ((day_routines | length) - 1) if (not is_rest_day and (day_routines | length) > 1) else 0 %}
+
+                    {% if not has_sep and not is_rest_day and ': ' in formatted_day %}
+                      {% set cat_title = formatted_day.split(': ', 1)[0] | trim %}
+                      {% set ex_parts = (formatted_day.split(': ', 1)[1]).split(' · ') %}
+                      {% set raw_fb = ex_parts[0] | trim %}
+                      {% set first_ex = (raw_fb[0]|upper ~ raw_fb[1:]) if raw_fb else '' %}
+                      {% set extra_count = (ex_parts | length) - 1 %}
+                    {% endif %}
+
+                    <li class="day-item{% if is_rest_day %} is-rest{% endif %}{% if extra_count > 0 %} has-more{% endif %}"
+                        role="button" tabindex="0" data-preview-day="{{ loop.index0 }}"
+                        aria-label="Inspect Day {{ loop.index }}: {{ formatted_day }}">
+                      <div class="wt-day-col">
+                        <span class="wt-day-badge">Day {{ loop.index }}</span>
+                      </div>
+                      <div class="wt-day-info">
+                        <div class="wt-day-head">
+                          <strong class="wt-day-cat">{{ cat_title }}</strong>
+                          {% if rx_label %}<span class="wt-day-rx">{{ rx_label }}</span>{% endif %}
+                        </div>
+                        {% if first_ex %}
+                          <div class="wt-day-exs">
+                            <span class="wt-day-ex-primary">{{ first_ex }}</span>
+                            {% if extra_count > 0 %}
+                              <span class="wt-more-pill">+{{ extra_count }} more</span>
+                            {% endif %}
+                          </div>
+                        {% endif %}
+                      </div>
+                      <span class="day-inspect-cue">Preview &rarr;</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </div>
+
+              <div class="card" data-nutrition-tabs>
+                <h2>Daily nutrition<em>Select day</em></h2>
+                <div class="stat"><b>{{ pm.tdee }} kcal</b></div>
+                <div class="bars" role="img" aria-label="Macro split">
+                  <i style="width:{{ pp }}%;background:var(--acc)"></i>
+                  <i style="width:{{ cc }}%;background:var(--hi)"></i>
+                  <i style="flex:1;background:var(--ink)"></i>
+                </div>
+                <p style="margin:0 0 12px;color:var(--mute);font-size:0.875rem">{{ p_g }} g protein · {{ c_g }} g carbs · {{ f_g }} g fat</p>
+                {% if preview.meals|length > 4 %}
+                  <div class="saved-plan-days" role="tablist" aria-label="Select meal plan day" style="margin-bottom:12px;">
+                    {% for day_meals in preview.meals | batch(4) %}
+                      <button type="button" class="day-chip" role="tab"
+                              aria-selected="{{ 'true' if loop.first else 'false' }}"
+                              data-meal-tab="{{ loop.index0 }}"
+                              style="{% if loop.first %}background:var(--acc);color:#fff;border-color:var(--acc);{% endif %}">
+                        Day {{ loop.index }}
+                      </button>
+                    {% endfor %}
+                    <button type="button" class="day-chip" role="tab" aria-selected="false" data-meal-tab="all">All</button>
+                  </div>
+                  {% for day_meals in preview.meals | batch(4) %}
+                    <div data-meal-pane="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
+                      <p style="margin:8px 0 4px;font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--acc);">Day {{ loop.index }}</p>
+                      <ul class="plain">
+                        {% for m in day_meals %}
+                          <li>{{ m }}</li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+                  {% endfor %}
+                {% else %}
+                  <ul class="plain">
+                    {% for m in preview.meals %}
+                      <li>{{ m }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    {% elif not latest or not active_plan %}
+      <h1>My plan</h1>
+      <div class="card empty">
+        <p class="sub" style="margin:0 auto 16px">Calculate your BMI first to preview and save your plan.</p>
+        <a class="btn" href="{{ url_for('calculator') }}">Check my BMI</a>
+      </div>
+
+    {% else %}
+      {% set active_payload = {
+        "contextLabel": "Active Plan",
+        "subtitle": active_plan.goal_label ~ " · " ~ active_plan.tdee ~ " kcal daily target",
+        "calories": active_plan.tdee,
+        "routines": active_plan.routines,
+        "meals": active_plan.meals
+      } %}
+
+      <div id="active-plan-root" data-plan-payload='{{ active_payload | tojson }}'>
+        <h1>Your active plan</h1>
+        <p class="sub">Built for {{ active_plan.goal_label|lower }}.</p>
+
+        {% set pin_left = [0, [100, ((latest.user_bmi|float - 15) / 25 * 100)]|min]|max %}
+        <div class="card" style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+          <div class="big">{{ latest.user_bmi }}</div>
+          <div>
+            <span class="pill {% if latest.user_bmi_category != 'Normal weight' %}warn{% endif %}">{{ latest.user_bmi_category }}</span>
+            <p style="margin:8px 0 0;color:var(--mute)">{{ latest.user_weight }} kg at {{ latest.user_height }} cm</p>
+          </div>
+          <div class="gauge" role="img" aria-label="BMI {{ latest.user_bmi }} on a scale from 15 to 40">
+            <div class="gbar">
+              <i style="width:14%;background:var(--g1)"></i>
+              <i style="width:26%;background:var(--g2)"></i>
+              <i style="width:20%;background:var(--g3)"></i>
+              <i style="flex:1;background:var(--g4)"></i>
+              <span class="gpin" style="left:{{ pin_left }}%"></span>
+            </div>
+            <div class="gtick"><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span></div>
+          </div>
+        </div>
+
+        <div class="note">{{ active_plan.tip }}</div>
+
+        {% if prog_data %}
+          {% set ws = prog_data.workout_step %}
+          <div class="card today wt-plan-focus" style="margin-top:1rem;">
+            <div class="wt-focus-grid">
+              <div>
+                <span class="eyebrow">Day {{ ws.index }} of {{ ws.total }} · {{ ws.category }} · Step {{ ws.sub_index }} of {{ ws.sub_total }}</span>
+                <h2>Active focus right now</h2>
+                <p class="task">{{ ws.active_title or ws.item }}</p>
+                {% if ws.active_rx %}
+                  <p class="wt-focus-rx">{{ ws.active_rx }}</p>
+                {% endif %}
+                {% if ws.exercises %}
+                  <div class="wt-ex-queue" aria-label="Today's sequence">
+                    {% for ex in ws.exercises %}
+                      <span class="wt-ex-chip{% if ex.done %} is-done{% elif ex.active %} is-active{% endif %}">
+                        {% if ex.done %}✓ {% endif %}{{ ex.title }}
+                      </span>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="wt-focus-side">
+                <p class="wt-focus-meal-label">Current Meal Focus · {{ prog_data.meal_step.index }} of {{ prog_data.meal_step.total }}</p>
+                <p class="wt-focus-meal-title">{{ prog_data.meal_step.item }}</p>
+                <div class="wt-focus-acts">
+                  <form action="{{ url_for('progressive_next') }}" method="POST" style="margin:0;">
+                    <button type="submit" class="btn">Complete &amp; Next Step</button>
+                  </form>
+                  <button type="button" class="btn ghost" data-plan-day="{{ ws.index - 1 }}" style="color:#fff;border-color:rgba(255,255,255,.55);">
+                    Day {{ ws.index }} Details
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+
+        {% set p_g = active_plan.macros.protein %}
+        {% set c_g = active_plan.macros.carbs %}
+        {% set f_g = active_plan.macros.fat %}
+        {% set tot = (p_g * 4 + c_g * 4 + f_g * 9) or 1 %}
+        {% set pp = (p_g * 4 / tot * 100)|round(1) %}
+        {% set cc = (c_g * 4 / tot * 100)|round(1) %}
+        {% set a_step = 3 if (active_plan.routines|length > 0 and active_plan.routines|length % 3 == 0) else 1 %}
+        {% set default_day_idx = (prog_data.workout_step.index - 1) if prog_data else 0 %}
+
+        <div class="row" style="align-items:start;">
+          <div class="card">
+            <h2>Weekly workouts<em>Click any day to inspect</em></h2>
+            <ul class="plain day-list">
+              {% for day_routines in active_plan.routines | batch(a_step) %}
+                {% set formatted_day = day_routines | format_day_workouts %}
+                {% set first_item = (day_routines[0] or '') | trim %}
+                {% set is_rest_day = first_item.lower().startswith('rest') %}
+                {% set day_num = loop.index %}
+                {% set is_current_day = prog_data and (day_num == prog_data.workout_step.index) %}
+                {% set is_done_day = prog_data and (day_num < prog_data.workout_step.index) %}
+                {% set has_sep = ' — ' in first_item %}
+                {% set cat_title = (first_item.split(' — ', 1)[0] | trim) if has_sep else ('Rest Day' if is_rest_day else formatted_day) %}
+                {% set first_detail = (first_item.split(' — ', 1)[1] | trim) if has_sep else '' %}
+                {% set rx_label = (first_detail.split(',', 1)[1] | trim) if ',' in first_detail else '' %}
+                {% set raw_first_ex = (first_detail.split(',', 1)[0] | trim) if has_sep else '' %}
+                {% set first_ex = (raw_first_ex[0]|upper ~ raw_first_ex[1:]) if raw_first_ex else '' %}
+                {% set extra_count = ((day_routines | length) - 1) if (not is_rest_day and (day_routines | length) > 1) else 0 %}
+
+                {% if not has_sep and not is_rest_day and ': ' in formatted_day %}
+                  {% set cat_title = formatted_day.split(': ', 1)[0] | trim %}
+                  {% set ex_parts = (formatted_day.split(': ', 1)[1]).split(' · ') %}
+                  {% set raw_fb = ex_parts[0] | trim %}
+                  {% set first_ex = (raw_fb[0]|upper ~ raw_fb[1:]) if raw_fb else '' %}
+                  {% set extra_count = (ex_parts | length) - 1 %}
+                {% endif %}
+
+                <li class="day-item{% if is_rest_day %} is-rest{% endif %}{% if extra_count > 0 %} has-more{% endif %}{% if is_current_day %} is-current{% elif is_done_day %} is-done{% endif %}"
+                    role="button" tabindex="0" data-plan-day="{{ loop.index0 }}"
+                    aria-label="Inspect Day {{ day_num }}: {{ formatted_day }}">
+                  <div class="wt-day-col">
+                    <span class="wt-day-badge">Day {{ day_num }}</span>
+                    {% if is_current_day %}
+                      <span class="wt-day-tag is-now">Now</span>
+                    {% elif is_done_day %}
+                      <span class="wt-day-tag is-done">Done</span>
+                    {% endif %}
+                  </div>
+                  <div class="wt-day-info">
+                    <div class="wt-day-head">
+                      <strong class="wt-day-cat">{{ cat_title }}</strong>
+                      {% if rx_label %}<span class="wt-day-rx">{{ rx_label }}</span>{% endif %}
+                    </div>
+                    {% if first_ex %}
+                      <div class="wt-day-exs">
+                        <span class="wt-day-ex-primary">{{ first_ex }}</span>
+                        {% if extra_count > 0 %}
+                          <span class="wt-more-pill">+{{ extra_count }} more</span>
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                  </div>
+                  <span class="day-inspect-cue">Preview &rarr;</span>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          <div class="card" data-nutrition-tabs>
+            <h2>Daily nutrition<em>Select day</em></h2>
+            <div class="stat"><b>{{ active_plan.tdee }} kcal</b></div>
+            <div class="bars" role="img" aria-label="Macro split">
+              <i style="width:{{ pp }}%;background:var(--acc)"></i>
+              <i style="width:{{ cc }}%;background:var(--hi)"></i>
+              <i style="flex:1;background:var(--ink)"></i>
+            </div>
+            <p style="margin:0 0 12px;color:var(--mute);font-size:0.875rem">{{ p_g }} g protein · {{ c_g }} g carbs · {{ f_g }} g fat</p>
+            {% if active_plan.meals|length > 4 %}
+              <div class="saved-plan-days" role="tablist" aria-label="Select meal plan day" style="margin-bottom:12px;">
+                {% for day_meals in active_plan.meals | batch(4) %}
+                  {% set is_sel = (loop.index0 == default_day_idx) %}
+                  <button type="button" class="day-chip" role="tab"
+                          aria-selected="{{ 'true' if is_sel else 'false' }}"
+                          data-meal-tab="{{ loop.index0 }}"
+                          style="{% if is_sel %}background:var(--acc);color:#fff;border-color:var(--acc);{% endif %}">
+                    Day {{ loop.index }}
+                  </button>
+                {% endfor %}
+                <button type="button" class="day-chip" role="tab" aria-selected="false" data-meal-tab="all">All</button>
+              </div>
+              {% for day_meals in active_plan.meals | batch(4) %}
+                <div data-meal-pane="{{ loop.index0 }}" {% if loop.index0 != default_day_idx %}hidden{% endif %}>
+                  <p style="margin:8px 0 4px;font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--acc);">Day {{ loop.index }}</p>
+                  <ul class="plain">
+                    {% for m in day_meals %}
+                      <li>{{ m }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% endfor %}
+            {% else %}
+              <ul class="plain">
+                {% for m in active_plan.meals %}
+                  <li>{{ m }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        </div>
+
+        <p class="sub" style="margin-top:16px;font-size:0.875rem">Saved in your account history. <a href="{{ url_for('calculator') }}">Recalculate to preview a new plan</a>.</p>
+      </div>
+    {% endif %}
+  </main>
+
+  {% include 'planprev.html' %}
+  <script src="{{ url_for('static', filename='planprev.js') }}" defer></script>
+  <script>
+    document.querySelectorAll("[data-nutrition-tabs]").forEach((card) => {
+      const tabs = card.querySelectorAll("[data-meal-tab]");
+      const panes = card.querySelectorAll("[data-meal-pane]");
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.mealTab;
+          tabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute("aria-selected", String(active));
+            t.style.background = active ? "var(--acc)" : "";
+            t.style.color = active ? "#fff" : "";
+            t.style.borderColor = active ? "var(--acc)" : "";
+          });
+          panes.forEach((pane) => {
+            pane.hidden = target !== "all" && pane.dataset.mealPane !== target;
+          });
+        });
+      });
+    });
+  </script>
+</body>
+</html>

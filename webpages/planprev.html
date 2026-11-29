@@ -1,0 +1,118 @@
+<!-- Visual Day Focus Modal Overlay (Progressive Disclosure) -->
+<dialog id="day-preview-modal" class="wt-overlay" aria-labelledby="wt-ov-title" aria-describedby="wt-ov-sub">
+  <div class="wt-ov-shell">
+    <header class="wt-ov-head">
+      <div>
+        <span class="wt-ov-context" id="wt-ov-context">Plan Preview · Day 1</span>
+        <h2 id="wt-ov-title">Day 1 Focus</h2>
+        <p class="wt-ov-sub" id="wt-ov-sub">Weight loss · 1,800 kcal daily target</p>
+      </div>
+      <button type="button" class="wt-ov-close" id="wt-ov-close" aria-label="Close day preview">&times;</button>
+    </header>
+
+    <div class="wt-ov-body">
+      <div class="wt-ov-grid">
+        <!-- Clickable Workout Card -->
+        <article class="wt-ov-card is-interactive"
+                 id="wt-ov-workout-card"
+                 role="button"
+                 tabindex="0"
+                 aria-expanded="false"
+                 aria-controls="wt-ov-detail-panel"
+                 aria-labelledby="wt-ov-w-heading">
+          <div class="wt-ov-tag-row">
+            <span class="wt-ov-badge">Daily Workouts</span>
+            <span class="wt-ov-source" id="wt-ov-w-count">3 Exercises</span>
+          </div>
+
+          <div class="wt-ov-media" id="wt-ov-w-media">
+            <div class="wt-ov-skel" id="wt-ov-w-skel" aria-hidden="true"></div>
+            <img id="wt-ov-w-img" alt="" hidden>
+            <div class="wt-ov-fallback" id="wt-ov-w-fallback" hidden>
+              <svg viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+                <rect x="8" y="29" width="104" height="6" rx="3" fill="currentColor" opacity="0.5"/>
+                <rect x="20" y="12" width="10" height="40" rx="2" fill="var(--acc)"/>
+                <rect x="32" y="18" width="7" height="28" rx="2" fill="currentColor"/>
+                <rect x="90" y="12" width="10" height="40" rx="2" fill="var(--acc)"/>
+                <rect x="81" y="18" width="7" height="28" rx="2" fill="currentColor"/>
+              </svg>
+              <span>Workout Movement Preview</span>
+            </div>
+          </div>
+
+          <h3 id="wt-ov-w-heading" class="wt-ov-item-title">Loading exercise...</h3>
+          <p class="wt-ov-meta" id="wt-ov-w-meta">Preparing workout parameters</p>
+          <div id="wt-ov-workout-slots" class="wt-ov-meal-slots"></div>
+          <span class="wt-ov-card-cue" id="wt-ov-w-cue">Workout Specifics &darr;</span>
+        </article>
+
+        <!-- Clickable Meal Card -->
+        <article class="wt-ov-card is-interactive"
+                 id="wt-ov-meal-card"
+                 role="button"
+                 tabindex="0"
+                 aria-expanded="false"
+                 aria-controls="wt-ov-detail-panel"
+                 aria-labelledby="wt-ov-m-heading">
+          <div class="wt-ov-tag-row">
+            <span class="wt-ov-badge diet">Daily Meals</span>
+            <span class="wt-ov-source" id="wt-ov-m-count">4 Meals</span>
+          </div>
+
+          <div class="wt-ov-media" id="wt-ov-m-media">
+            <div class="wt-ov-skel" id="wt-ov-m-skel" aria-hidden="true"></div>
+            <img id="wt-ov-m-img" alt="" hidden>
+            <div class="wt-ov-fallback" id="wt-ov-m-fallback" hidden>
+              <svg viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+                <circle cx="60" cy="34" r="22" fill="none" stroke="currentColor" stroke-width="3" opacity="0.55"/>
+                <circle cx="60" cy="34" r="14" fill="var(--hi)" opacity="0.35"/>
+                <path d="M26 16v32M22 16v12a4 4 0 008 0V16M94 16v32M94 16c4 4 4 12 0 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              </svg>
+              <span>Balanced Meal Preview</span>
+            </div>
+          </div>
+
+          <h3 id="wt-ov-m-heading" class="wt-ov-item-title">Loading meal...</h3>
+          <p class="wt-ov-meta" id="wt-ov-m-meta">Preparing nutrition details</p>
+          <div id="wt-ov-meal-slots" class="wt-ov-meal-slots"></div>
+          <span class="wt-ov-card-cue" id="wt-ov-m-cue">View Specific Recipe &darr;</span>
+        </article>
+      </div>
+
+      <!-- Progressive Specifics / Recipe Drawer -->
+      <section class="wt-ov-detail" id="wt-ov-detail-panel" hidden aria-live="polite">
+        <div class="wt-ov-detail-head">
+          <div>
+            <span class="wt-ov-badge" id="wt-ov-detail-badge">Workout Specifics</span>
+            <h3 id="wt-ov-detail-title">Details</h3>
+          </div>
+          <button type="button" class="btn ghost" id="wt-ov-detail-close" style="min-height:36px;padding:6px 12px;font-size:.82rem;">Hide Details</button>
+        </div>
+
+        <div class="wt-ov-pills" id="wt-ov-detail-pills"></div>
+
+        <div class="wt-ov-detail-cols">
+          <div>
+            <h4 id="wt-ov-col1-label">Parameters</h4>
+            <ul class="wt-ov-list" id="wt-ov-col1-list"></ul>
+          </div>
+          <div>
+            <h4 id="wt-ov-col2-label">Instructions</h4>
+            <ol class="wt-ov-steps" id="wt-ov-col2-list"></ol>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="wt-ov-foot">
+      <div class="wt-ov-nav">
+        <button type="button" class="btn ghost" id="wt-ov-prev">&larr; Prev Day</button>
+        <button type="button" class="btn ghost" id="wt-ov-next">Next Day &rarr;</button>
+      </div>
+      <div class="wt-ov-actions">
+        <button type="button" class="btn" id="wt-ov-learn-more" hidden>Learn More &middot; Full Routine</button>
+        <button type="button" class="btn ghost" id="wt-ov-done">Close</button>
+      </div>
+    </footer>
+  </div>
+</dialog>

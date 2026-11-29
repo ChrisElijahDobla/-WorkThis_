@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+storage/uploads/*
+storage/gif_cache/*

@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Profile – WorkThis</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='a11y.js') }}"></script>
+</head>
+<body data-page="profile" class="intro">
+  {% include 'nav.html' %}
+  <div class="bgfx" aria-hidden="true">
+    <svg class="plate bgplate bp1" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+    <svg class="plate bgplate bp2" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+  </div>
+  <main id="main">
+   {% include 'ftue.html' %}
+    <h1>Profile</h1>
+    <p class="sub">Member since {{ user.date_created.strftime('%Y-%m-%d') if user.date_created else '' }} · {{ user.email }}</p>
+
+    {% if message %}<p class="pill" style="margin-bottom:16px;">{{ message }}</p>{% endif %}
+    {% if error %}<p class="err" role="alert" style="margin-bottom:16px;">{{ error }}</p>{% endif %}
+
+    {% set total_logs = metrics|length if metrics else 0 %}
+    {% set plan_count = saved_plans|length if saved_plans else 0 %}
+    {% set latest_w = (metrics[0].user_weight|float) if total_logs >= 1 else 0.0 %}
+    {% set start_w = (metrics[-1].user_weight|float) if total_logs >= 1 else 0.0 %}
+    {% set weight_diff = ((latest_w - start_w)|abs)|round(1) if total_logs >= 2 else 0.0 %}
+    {% set latest_bmi = (latest.user_bmi|float) if latest else 0.0 %}
+    {% set latest_tdee = (latest.tdee_score|int) if latest else 0 %}
+    {% set b_normal = (latest is not none) and (latest.user_bmi_category == 'Normal weight') %}
+
+    {% set pns = namespace(has_gain=false, has_maint=false) %}
+    {% if saved_plans %}
+      {% for sp in saved_plans %}
+        {% set gl = (sp.goal_label or '')|lower %}
+        {% if 'gain' in gl or 'bulk' in gl %}{% set pns.has_gain = true %}{% endif %}
+        {% if 'maint' in gl %}{% set pns.has_maint = true %}{% endif %}
+      {% endfor %}
+    {% endif %}
+
+    {% set all_badges = [
+      ('First Step', 'Check-Ins', 'check', total_logs >= 1, 'Log your starting weight and BMI check-in.', ([total_logs, 1]|min) ~ '/1 check-in'),
+      ('Plan Ready', 'Plans', 'plan', plan_count >= 1, 'Generate and save your first 7-day plan.', ([plan_count, 1]|min) ~ '/1 plan'),
+      ('5 Check-Ins', 'Check-Ins', 'star', total_logs >= 5, 'Record 5 weight check-ins to establish a trend.', ([total_logs, 5]|min) ~ '/5 logs'),
+      ('Momentum', 'Weight Shift', 'trend', weight_diff > 0, 'Record a measurable weight change across check-ins.', weight_diff ~ ' kg shifted'),
+      ('Healthy Zone', 'BMI & TDEE', 'heart', b_normal, 'Reach or maintain a Normal weight BMI category.', latest.user_bmi_category if latest else 'Pending'),
+
+      ('15 Check-Ins', 'Check-Ins', 'check', total_logs >= 15, 'Log 15 weight check-ins.', ([total_logs, 15]|min) ~ '/15 logs'),
+      ('25 Check-Ins', 'Check-Ins', 'check', total_logs >= 25, 'Log 25 weight check-ins.', ([total_logs, 25]|min) ~ '/25 logs'),
+      ('40 Check-Ins', 'Check-Ins', 'star', total_logs >= 40, 'Log 40 weight check-ins.', ([total_logs, 40]|min) ~ '/40 logs'),
+      ('60 Check-Ins', 'Check-Ins', 'star', total_logs >= 60, 'Log 60 weight check-ins.', ([total_logs, 60]|min) ~ '/60 logs'),
+      ('90 Check-Ins', 'Check-Ins', 'bolt', total_logs >= 90, 'Log 90 weight check-ins.', ([total_logs, 90]|min) ~ '/90 logs'),
+      ('120 Check-Ins', 'Check-Ins', 'bolt', total_logs >= 120, 'Log 120 weight check-ins.', ([total_logs, 120]|min) ~ '/120 logs'),
+      ('180 Check-Ins', 'Check-Ins', 'trophy', total_logs >= 180, 'Log 180 weight check-ins.', ([total_logs, 180]|min) ~ '/180 logs'),
+      ('250 Check-Ins', 'Check-Ins', 'trophy', total_logs >= 250, 'Log 250 weight check-ins.', ([total_logs, 250]|min) ~ '/250 logs'),
+      ('365 Check-Ins', 'Check-Ins', 'trophy', total_logs >= 365, 'Log 365 weight check-ins.', ([total_logs, 365]|min) ~ '/365 logs'),
+
+      ('Plan Collector', 'Plans', 'plan', plan_count >= 5, 'Save 5 personalized workout and meal plans.', ([plan_count, 5]|min) ~ '/5 plans'),
+      ('Routine Builder', 'Plans', 'plan', plan_count >= 8, 'Save 8 personalized fitness plans.', ([plan_count, 8]|min) ~ '/8 plans'),
+      ('Strategist', 'Plans', 'plan', plan_count >= 12, 'Save 12 personalized fitness plans.', ([plan_count, 12]|min) ~ '/12 plans'),
+      ('Architect', 'Plans', 'star', plan_count >= 18, 'Save 18 personalized fitness plans.', ([plan_count, 18]|min) ~ '/18 plans'),
+      ('Season Planner', 'Plans', 'star', plan_count >= 25, 'Save 25 personalized fitness plans.', ([plan_count, 25]|min) ~ '/25 plans'),
+      ('Year Planner', 'Plans', 'trophy', plan_count >= 35, 'Save 35 personalized fitness plans.', ([plan_count, 35]|min) ~ '/35 plans'),
+      ('Master Coach', 'Plans', 'trophy', plan_count >= 50, 'Save 50 personalized fitness plans.', ([plan_count, 50]|min) ~ '/50 plans'),
+      ('Mass Builder', 'Plans', 'bolt', pns.has_gain, 'Generate and save a Weight Gain plan.', 'Saved' if pns.has_gain else '0/1 gain plan'),
+      ('Steady Cruise', 'Plans', 'heart', pns.has_maint, 'Generate and save a Maintenance plan.', 'Saved' if pns.has_maint else '0/1 maint plan'),
+
+      ('15 kg Shift', 'Weight Shift', 'trend', weight_diff >= 15.0, 'Achieve a 15 kg net weight shift from your start.', weight_diff ~ '/15 kg'),
+      ('18 kg Shift', 'Weight Shift', 'trend', weight_diff >= 18.0, 'Achieve an 18 kg net weight shift from your start.', weight_diff ~ '/18 kg'),
+      ('20 kg Shift', 'Weight Shift', 'bolt', weight_diff >= 20.0, 'Achieve a 20 kg net weight shift from your start.', weight_diff ~ '/20 kg'),
+      ('22 kg Shift', 'Weight Shift', 'bolt', weight_diff >= 22.0, 'Achieve a 22 kg net weight shift from your start.', weight_diff ~ '/22 kg'),
+      ('25 kg Shift', 'Weight Shift', 'star', weight_diff >= 25.0, 'Achieve a 25 kg net weight shift from your start.', weight_diff ~ '/25 kg'),
+      ('28 kg Shift', 'Weight Shift', 'star', weight_diff >= 28.0, 'Achieve a 28 kg net weight shift from your start.', weight_diff ~ '/28 kg'),
+      ('30 kg Shift', 'Weight Shift', 'trophy', weight_diff >= 30.0, 'Achieve a 30 kg net weight shift from your start.', weight_diff ~ '/30 kg'),
+      ('35 kg Shift', 'Weight Shift', 'trophy', weight_diff >= 35.0, 'Achieve a 35 kg net weight shift from your start.', weight_diff ~ '/35 kg'),
+      ('40 kg Shift', 'Weight Shift', 'trophy', weight_diff >= 40.0, 'Achieve a 40 kg net weight shift from your start.', weight_diff ~ '/40 kg'),
+
+      ('Sub-24 BMI', 'BMI & TDEE', 'heart', b_normal and latest_bmi < 24.0, 'Reach a Normal BMI under 24.0.', ('BMI ' ~ latest_bmi) if latest else 'Pending'),
+      ('Sub-23 BMI', 'BMI & TDEE', 'heart', b_normal and latest_bmi < 23.0, 'Reach a Normal BMI under 23.0.', ('BMI ' ~ latest_bmi) if latest else 'Pending'),
+      ('Sub-22 BMI', 'BMI & TDEE', 'star', b_normal and latest_bmi < 22.0, 'Reach a Normal BMI under 22.0.', ('BMI ' ~ latest_bmi) if latest else 'Pending'),
+      ('Sub-21 BMI', 'BMI & TDEE', 'trophy', b_normal and latest_bmi < 21.0, 'Reach a Normal BMI under 21.0.', ('BMI ' ~ latest_bmi) if latest else 'Pending'),
+      ('2,500 TDEE', 'BMI & TDEE', 'bolt', latest_tdee >= 2500, 'Reach a daily energy target of 2,500+ kcal.', latest_tdee ~ '/2500 kcal'),
+      ('2,800 TDEE', 'BMI & TDEE', 'bolt', latest_tdee >= 2800, 'Reach a daily energy target of 2,800+ kcal.', latest_tdee ~ '/2800 kcal'),
+      ('3,000 TDEE', 'BMI & TDEE', 'star', latest_tdee >= 3000, 'Reach a daily energy target of 3,000+ kcal.', latest_tdee ~ '/3000 kcal'),
+      ('3,300 TDEE', 'BMI & TDEE', 'trophy', latest_tdee >= 3300, 'Reach a daily energy target of 3,300+ kcal.', latest_tdee ~ '/3300 kcal'),
+      ('3,600 TDEE', 'BMI & TDEE', 'trophy', latest_tdee >= 3600, 'Reach a daily energy target of 3,600+ kcal.', latest_tdee ~ '/3600 kcal'),
+
+      ('Dual Threat', 'Elite', 'bolt', total_logs >= 15 and plan_count >= 5, 'Log 15+ check-ins and save 5+ plans.', total_logs ~ '/15 logs · ' ~ plan_count ~ '/5 plans'),
+      ('Balanced Engine', 'Elite', 'heart', b_normal and latest_tdee >= 2500, 'Maintain Normal BMI with a 2,500+ kcal TDEE.', latest_tdee ~ ' kcal'),
+      ('Transform 15', 'Elite', 'trend', weight_diff >= 15.0 and b_normal, 'Achieve a 15+ kg shift while in Normal BMI.', weight_diff ~ '/15 kg'),
+      ('Transform 20', 'Elite', 'trend', weight_diff >= 20.0 and b_normal, 'Achieve a 20+ kg shift while in Normal BMI.', weight_diff ~ '/20 kg'),
+      ('Iron Discipline', 'Elite', 'star', total_logs >= 50 and plan_count >= 10, 'Log 50+ check-ins and save 10+ plans.', total_logs ~ '/50 logs'),
+      ('Dedicated', 'Elite', 'star', total_logs >= 75 and weight_diff >= 15.0, 'Log 75+ check-ins and shift 15+ kg.', total_logs ~ '/75 logs'),
+      ('Century Club', 'Elite', 'trophy', total_logs >= 100 and plan_count >= 15, 'Log 100+ check-ins and save 15+ plans.', total_logs ~ '/100 logs'),
+      ('Titan Tier', 'Elite', 'trophy', total_logs >= 150 and weight_diff >= 20.0, 'Log 150+ check-ins and shift 20+ kg.', total_logs ~ '/150 logs'),
+      ('Apex Athlete', 'Elite', 'trophy', total_logs >= 250 and plan_count >= 25, 'Log 250+ check-ins and save 25+ plans.', total_logs ~ '/250 logs'),
+      ('WorkThis Legend', 'Elite', 'trophy', total_logs >= 365 and plan_count >= 30 and b_normal, '365+ check-ins, 30+ plans, and Normal BMI.', total_logs ~ '/365 logs')
+    ] %}
+
+    {% set bns = namespace(unlocked=0) %}
+    {% for b in all_badges %}
+      {% if b[3] %}{% set bns.unlocked = bns.unlocked + 1 %}{% endif %}
+    {% endfor %}
+
+    {% macro badge_icon(kind) -%}
+      {%- if kind == 'check' -%}
+        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+      {%- elif kind == 'plan' -%}
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 12h6M9 16h4"/></svg>
+      {%- elif kind == 'star' -%}
+        <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/></svg>
+      {%- elif kind == 'trend' -%}
+        <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
+      {%- elif kind == 'heart' -%}
+        <svg viewBox="0 0 24 24"><path d="M12 21s-7-4.35-9.5-8.5C.6 9.3 2.4 5.5 6 5.5c2.1 0 3.6 1.1 4.5 2.4.9-1.3 2.4-2.4 4.5-2.4 3.6 0 5.4 3.8 3.5 7C19 16.65 12 21 12 21z"/></svg>
+      {%- elif kind == 'bolt' -%}
+        <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      {%- else -%}
+        <svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 010-5H6m12 5h1.5a2.5 2.5 0 000-5H18M6 4h12v6a6 6 0 01-12 0V4zm6 12v4m-4 0h8"/></svg>
+      {%- endif -%}
+    {%- endmacro %}
+
+    <div class="row">
+      <form id="prof" class="card" method="POST" action="{{ url_for('profile') }}">
+        <h2>Personal details</h2>
+        <label>First Name<input name="first_name" value="{{ user.first_name }}" required></label>
+        <label>Last Name<input name="last_name" value="{{ user.last_name }}"></label>
+        <label>Sex
+          <select name="gender">
+            <option value="f" {% if user.gender == 'f' %}selected{% endif %}>Female</option>
+            <option value="m" {% if user.gender == 'm' %}selected{% endif %}>Male</option>
+          </select>
+        </label>
+        <button type="submit" class="btn">Save details</button>
+      </form>
+
+      <div class="card wt-prof-metrics-card">
+        <h2>Body metrics</h2>
+        {% if latest %}
+          <ul class="plain">
+            <li><b>Height</b>{{ latest.user_height }} cm</li>
+            <li><b>Weight</b>{{ latest.user_weight }} kg</li>
+            <li><b>BMI</b>{{ latest.user_bmi }} · {{ latest.user_bmi_category }}</li>
+            <li><b>TDEE</b>{{ latest.tdee_score }} kcal</li>
+          </ul>
+        {% else %}
+          <p class="sub">No measurements yet.</p>
+        {% endif %}
+
+        {% set featured_badges = all_badges[:5] %}
+        {% set first_b = featured_badges[0] %}
+        <div class="wt-prof-badges" aria-labelledby="h-prof-badges">
+          <h3 id="h-prof-badges">
+            <span>Badges</span>
+            <span class="wt-prof-badges-meta">
+              <span class="wt-prof-unlocked-lbl">{{ bns.unlocked }} unlocked</span>
+              <button type="button" class="wt-view-all-badges" id="btn-open-all-badges">
+                View all {{ all_badges|length }} &rarr;
+              </button>
+            </span>
+          </h3>
+
+          <div class="wt-prof-badge-grid" id="wt-prof-badge-grid" role="group" aria-label="Featured badges">
+            {% for b in featured_badges %}
+              <button type="button"
+                      class="wt-ach-btn {{ 'is-unlocked' if b[3] else 'is-locked' }}{{ ' is-selected' if loop.first else '' }}"
+                      aria-pressed="{{ 'true' if loop.first else 'false' }}"
+                      data-ach-title="{{ b[0] }}"
+                      data-ach-status="{{ 'Unlocked' if b[3] else 'Locked' }}"
+                      data-ach-desc="{{ b[4] }}"
+                      data-ach-prog="{{ b[5] }}">
+                <span class="wt-ach-ic" aria-hidden="true">{{ badge_icon(b[2]) }}</span>
+                <span class="wt-ach-name">{{ b[0] }}</span>
+                <span class="wt-ach-state">{{ 'Unlocked' if b[3] else 'Locked' }}</span>
+              </button>
+            {% endfor %}
+          </div>
+
+          <div class="wt-ach-detail" id="wt-prof-badge-detail" aria-live="polite">
+            <div class="wt-ach-detail-main">
+              <span class="{{ 'pill' if first_b[3] else 'pill warn' }}" id="wt-prof-badge-pill">
+                {{ 'Unlocked' if first_b[3] else 'Locked' }}
+              </span>
+              <span class="wt-ach-detail-desc" id="wt-prof-badge-desc">
+                <strong>{{ first_b[0] }}:</strong> {{ first_b[4] }}
+              </span>
+            </div>
+            <span class="wt-ach-detail-prog" id="wt-prof-badge-prog">{{ first_b[5] }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2 id="h-history">
+        <span>History</span>
+        {% if metrics %}
+          <span class="wt-head-meta">
+            <em>{{ metrics | length }} check-in{{ '' if metrics | length == 1 else 's' }}</em>
+            <a href="{{ url_for('export_metrics_csv') }}" class="wt-export-btn">Export .CSV</a>
+          </span>
+        {% endif %}
+      </h2>
+      {% if metrics %}
+        <div class="tbl">
+          <table id="history-table">
+            <caption class="sr">All weight check-ins</caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Date</th>
+                <th scope="col">Weight</th>
+                <th scope="col">Height</th>
+                <th scope="col">BMI</th>
+                <th scope="col">Category</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for x in metrics %}
+                <tr>
+                  <td class="wt-row-idx">#{{ loop.revindex }}</td>
+                  <td>{{ x.date_recorded.strftime('%Y-%m-%d %H:%M') if x.date_recorded else '' }}</td>
+                  <td>{{ x.user_weight }} kg</td>
+                  <td>{{ x.user_height }} cm</td>
+                  <td>{{ x.user_bmi }}</td>
+                  <td>{{ x.user_bmi_category }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="wt-index-bar" id="history-index" role="navigation" aria-label="History pages" hidden></div>
+      {% else %}
+        <p class="sub">Check-ins will be listed here.</p>
+      {% endif %}
+
+      <h2 id="h-saved-plans" style="margin-top:22px">
+        <span>Saved plans</span>
+        <span class="wt-head-meta">
+          <em>Select any day to preview</em>
+          {% if saved_plans %}
+            <a href="{{ url_for('export_plan_txt') }}" class="wt-export-btn">Export Active .TXT</a>
+          {% endif %}
+        </span>
+      </h2>
+      {% if saved_plans %}
+        <ul class="plain saved-plan-index" id="saved-plans-list">
+          {% for sp in saved_plans %}
+            {% set sp_payload = {
+              "contextLabel": "Saved Plan #" ~ loop.revindex ~ " · " ~ sp.date_label,
+              "subtitle": sp.goal_label ~ " · " ~ sp.calories_daily ~ " kcal daily target",
+              "calories": sp.calories_daily,
+              "routines": sp.routines,
+              "meals": sp.meals
+            } %}
+            <li class="saved-plan-entry" data-saved-plan data-plan-payload='{{ sp_payload | tojson }}'>
+              <div class="saved-plan-meta">
+                <span class="wt-plan-num">#{{ loop.revindex }}</span>
+                <b style="min-width:96px">{{ sp.date_label }}</b>
+                <span>{{ sp.goal_label }} · {{ sp.calories_daily }} kcal</span>
+              </div>
+              {% if sp.routines %}
+                {% set sp_step = 3 if (sp.routines|length > 0 and sp.routines|length % 3 == 0) else 1 %}
+                <div class="saved-plan-days" role="group" aria-label="Days in plan from {{ sp.date_label }}">
+                  {% for day_routines in sp.routines | batch(sp_step) %}
+                    <button type="button" class="day-chip" data-saved-day="{{ loop.index0 }}" title="{{ day_routines | join(' | ') }}">
+                      Day {{ loop.index }}
+                    </button>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="wt-index-bar" id="plans-index" role="navigation" aria-label="Saved plans pages" hidden></div>
+      {% else %}
+        <p class="sub">Save a plan to keep it here.</p>
+      {% endif %}
+    </div>
+
+    <section class="card danger" style="margin-top:16px" aria-labelledby="h-danger">
+      <h2 id="h-danger">Data &amp; Account Management</h2>
+      <p class="sub">Irreversible actions require confirmation and your account password.</p>
+      <div class="danger-grid">
+        <div class="danger-item">
+          <div>
+            <h3>Clear Fitness Data</h3>
+            <p>Deletes all weight check-ins, BMI history, saved plans, and progressive steps. Your login account stays active.</p>
+          </div>
+          <button type="button" class="btn ghost" id="btn-open-clear" data-action="{{ url_for('clear_data') }}">Clear My Data</button>
+        </div>
+        <div class="danger-item">
+          <div>
+            <h3>Delete Account Permanently</h3>
+            <p>Permanently removes your profile, login credentials, and all fitness records from WorkThis!.</p>
+          </div>
+          <button type="button" class="btn danger" id="btn-open-delete" data-action="{{ url_for('delete_account') }}">Delete Account</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 50-Badge Showcase Overlay -->
+  <dialog id="all-badges-modal" class="wt-overlay wt-badges-overlay" aria-labelledby="bdg-ov-title">
+    <div class="wt-ov-shell">
+      <div class="wt-ov-head">
+        <div>
+          <span class="eyebrow">Badge Vault · {{ bns.unlocked }} Unlocked</span>
+          <h2 id="bdg-ov-title">All {{ all_badges|length }} Unlockable Badges</h2>
+          <p class="wt-ov-sub">Select any badge to inspect its unlock requirement and your live progress.</p>
+        </div>
+        <button type="button" class="wt-ov-close" id="bdg-ov-close" aria-label="Close badges overlay">&times;</button>
+      </div>
+
+      <div class="wt-ov-body">
+        <div class="wt-bdg-toolbar">
+          <div class="wt-bdg-filters" id="wt-bdg-filters" role="group" aria-label="Filter badges">
+            <button type="button" class="wt-bdg-filter is-active" data-filter="all">All ({{ all_badges|length }})</button>
+            <button type="button" class="wt-bdg-filter" data-filter="unlocked">Unlocked ({{ bns.unlocked }})</button>
+            <button type="button" class="wt-bdg-filter" data-filter="locked">Locked ({{ all_badges|length - bns.unlocked }})</button>
+            <button type="button" class="wt-bdg-filter" data-filter="Check-Ins">Check-Ins</button>
+            <button type="button" class="wt-bdg-filter" data-filter="Plans">Plans</button>
+            <button type="button" class="wt-bdg-filter" data-filter="Weight Shift">Weight Shift</button>
+            <button type="button" class="wt-bdg-filter" data-filter="BMI & TDEE">BMI &amp; TDEE</button>
+            <button type="button" class="wt-bdg-filter" data-filter="Elite">Elite</button>
+          </div>
+          <input type="search" class="wt-bdg-search" id="wt-bdg-search" placeholder="Search 50 badges..." aria-label="Search badges">
+        </div>
+
+        <div class="wt-all-badges-grid" id="wt-all-badges-grid">
+          {% for b in all_badges %}
+            <button type="button"
+                    class="wt-ach-btn {{ 'is-unlocked' if b[3] else 'is-locked' }}{{ ' is-selected' if loop.first else '' }}"
+                    aria-pressed="{{ 'true' if loop.first else 'false' }}"
+                    data-status="{{ 'unlocked' if b[3] else 'locked' }}"
+                    data-cat="{{ b[1] }}"
+                    data-ach-title="{{ b[0] }}"
+                    data-ach-status="{{ 'Unlocked' if b[3] else 'Locked' }}"
+                    data-ach-desc="{{ b[4] }}"
+                    data-ach-prog="{{ b[5] }}">
+              <span class="wt-bdg-cat-tag">{{ b[1] }}</span>
+              <span class="wt-ach-ic" aria-hidden="true">{{ badge_icon(b[2]) }}</span>
+              <span class="wt-ach-name">{{ b[0] }}</span>
+              <span class="wt-ach-state">{{ 'Unlocked' if b[3] else 'Locked' }}</span>
+            </button>
+          {% endfor %}
+        </div>
+        <p class="wt-bdg-empty" id="wt-bdg-empty" hidden>No badges match that filter.</p>
+      </div>
+
+      <div class="wt-bdg-foot" aria-live="polite">
+        <div class="wt-ach-detail-main">
+          <span class="{{ 'pill' if first_b[3] else 'pill warn' }}" id="wt-ov-bdg-pill">
+            {{ 'Unlocked' if first_b[3] else 'Locked' }}
+          </span>
+          <span class="wt-ach-detail-desc" id="wt-ov-bdg-desc">
+            <strong>{{ first_b[0] }}:</strong> {{ first_b[4] }}
+          </span>
+        </div>
+        <span class="wt-ach-detail-prog" id="wt-ov-bdg-prog">{{ first_b[5] }}</span>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="confirm-modal" aria-labelledby="modal-title">
+    <form id="confirm-form" method="POST" action="">
+      <h2 id="modal-title">Confirm Action</h2>
+      <p id="modal-desc" class="sub" style="margin-bottom:1rem;"></p>
+
+      <label>
+        Type <strong id="modal-keyword">CONFIRM</strong> to continue
+        <input type="text" id="modal-word-input" autocomplete="off" required>
+      </label>
+
+      <label>
+        Enter your password
+        <input type="password" name="confirm_password" id="modal-pw-input" autocomplete="current-password" required>
+      </label>
+
+      <div class="modal-acts">
+        <button type="button" class="btn ghost" id="modal-cancel">Cancel</button>
+        <button type="submit" class="btn danger" id="modal-submit" disabled>Confirm</button>
+      </div>
+    </form>
+  </dialog>
+
+  {% include 'planprev.html' %}
+  <script src="{{ url_for('static', filename='profile.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='planprev.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{% if ftue %}
+<section class="ftue" role="region" aria-labelledby="ftue-title">
+  <div class="ftue-head">
+    <span class="ftue-badge">Quick Start Guide · {{ ftue.step }}/{{ ftue.total }}</span>
+    <form action="{{ url_for('dismiss_ftue') }}" method="POST" style="margin:0;">
+      <button type="submit" class="ftue-skip">Skip tour</button>
+    </form>
+  </div>
+  <div class="ftue-bar" role="progressbar" aria-label="Onboarding progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ftue.pct }}">
+    <i style="width:{{ ftue.pct }}%"></i>
+  </div>
+  <h2 id="ftue-title">{{ ftue.title }}</h2>
+  <p>{{ ftue.desc }}</p>
+  <div class="ftue-acts">
+    {% if ftue.cta_endpoint and page != ftue.cta_endpoint %}
+      <a class="btn" href="{{ url_for(ftue.cta_endpoint) }}">{{ ftue.cta_label }}</a>
+    {% elif not ftue.cta_endpoint %}
+      <form action="{{ url_for('dismiss_ftue') }}" method="POST" style="margin:0;">
+        <button type="submit" class="btn">{{ ftue.cta_label }}</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

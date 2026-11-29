@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin – WorkThis</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='a11y.js') }}"></script>
+  <style>
+    /* Match Day Snapshot Modal accents to Cyber Blue Admin theme */
+    body.admin .wt-ov-head {
+      background: #0B1222;
+    }
+    body.admin .wt-ov-head::before {
+      background: repeating-linear-gradient(-45deg, #3B82F6 0 10px, #0B1222 10px 20px);
+    }
+    body.admin .wt-ov-context {
+      display: inline-block;
+      border: 1px solid #3B82F6;
+      color: #93C5FD;
+      padding: .1rem .65rem;
+      border-radius: 99px;
+      font: 700 .8rem var(--display);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: .45rem;
+    }
+  </style>
+</head>
+<body data-page="admin" class="admin intro">
+  <nav aria-label="Main">
+    <div class="logo">WorkThis<i></i></div>
+    <a href="{{ url_for('admin') }}" class="on" aria-current="page">Admin</a>
+    <a href="{{ url_for('dashboard') }}">My dashboard</a>
+    <a id="logout" class="navout" href="{{ url_for('logout') }}">Log out</a>
+  </nav>
+  <div class="bgfx" aria-hidden="true">
+    <svg class="plate bgplate bp1" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+    <svg class="plate bgplate bp2" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+  </div>
+
+  <main id="main">
+    <span class="tag-admin">Admin console</span>
+    <div class="hero">
+      <div>
+        <h1>Overview</h1>
+        <p class="sub">Manage user accounts, metric logs, and fallback templates.</p>
+      </div>
+      <span class="datechip"><i></i>Server Active</span>
+    </div>
+
+    {% if message %}<p class="pill blue" style="margin-bottom:1rem;">{{ message }}</p>{% endif %}
+    {% if error %}<p class="err" role="alert" style="margin-bottom:1rem;">{{ error }}</p>{% endif %}
+
+    <div class="grid">
+      <div class="card stat"><b>{{ users|length }}</b><span>Registered users</span></div>
+      <div class="card stat"><b>{{ avg_bmi }}</b><span>Average BMI</span><small>{{ normal_pct }}% in normal range</small></div>
+      <div class="card stat"><b>{{ logs|length }}</b><span>Recent metric logs</span></div>
+      <div class="card stat"><b>{{ workout_templates|length }}</b><span>Fallback templates</span></div>
+    </div>
+
+    <div class="row row-even">
+      <div class="card">
+        <h2>BMI categories</h2>
+        <div class="dist">
+          {% for cname, cnt in cats %}
+            <div>
+              <span>{{ cname }}</span>
+              <span class="bar"><i style="width:{{ (cnt / max_cat * 100)|round|int }}%;{% if cname == 'Normal weight' %}background:var(--hi){% endif %}"></i></span>
+              <b>{{ cnt }}</b>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Fallback Template Create/Update Form -->
+      <div class="card" id="template-editor-card">
+        <h2 id="template-form-heading">Add / Update Fallback Workout Template</h2>
+        <form method="POST" action="{{ url_for('admin') }}" id="template-form">
+          <input type="hidden" name="action" value="save_template">
+          <div class="f2">
+            <label>Template ID (blank = new)
+              <input name="workout_id" id="tpl-id" type="number" placeholder="Optional ID to update">
+            </label>
+            <label>Target Goal
+              <select name="target_goal" id="tpl-goal">
+                <option value="lose">Weight loss (fallback_lose)</option>
+                <option value="maintain">Maintenance (fallback_maintain)</option>
+                <option value="gain">Weight gain (fallback_gain)</option>
+              </select>
+            </label>
+          </div>
+          <label>7-Day Skeleton Routines (one slot per line)
+            <textarea name="routines" id="tpl-routines" rows="5" required style="width:100%;margin-top:.35rem;padding:.55rem .75rem;border:2px solid var(--cardb);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;" placeholder="Brisk walk or bike, 40 min&#10;Full-body strength, 3 sets of 10&#10;Yoga or mobility, 20 min&#10;Intervals, 20 min&#10;Push day, 3 sets of 10&#10;Pull day, 3 sets of 10&#10;Rest"></textarea>
+          </label>
+          <p class="fine" style="margin:-.5rem 0 .85rem;">Slot keywords (<code>Push</code>, <code>Pull</code>, <code>Leg</code>, <code>Full-body</code>, <code>Intervals</code>, <code>Brisk walk/bike</code>, <code>Mobility/stretch</code>, <code>Rest</code>) auto-expand to 3 ExerciseDB exercises per active day with Rest Days spaced in between.</p>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            <button type="submit" class="btn">Save Template</button>
+            <button type="button" class="btn ghost" id="btn-reset-template" style="margin:0;">Reset</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Fallback Workout Templates List with Interactive Day Snapshot Preview -->
+    <div class="card" style="margin-top:16px">
+      <h2>Fallback Workout Templates<em>Click D1–D7 to preview expanded plan snapshot</em></h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>ID</th><th>Goal Key</th><th>Skeleton &amp; 7-Day Preview</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for wt in workout_templates %}
+              {% set wt_payload = {
+                "contextLabel": "Fallback Template · " ~ wt.target_goal,
+                "subtitle": "Expanded 7-Day Preview · " ~ wt.preview_calories ~ " kcal target",
+                "calories": wt.preview_calories,
+                "routines": wt.preview_routines,
+                "meals": wt.preview_meals
+              } %}
+              <tr data-saved-plan data-plan-payload='{{ wt_payload | tojson }}'>
+                <td>{{ wt.workout_id }}</td>
+                <td><span class="pill blue">{{ wt.target_goal }}</span></td>
+                <td style="white-space:normal;">
+                  <div style="margin-bottom:.45rem;">{{ wt.routines|join(' · ') }}</div>
+                  <div class="saved-plan-days" role="group" aria-label="Preview days for {{ wt.target_goal }}">
+                    {% for day_routines in wt.preview_routines | batch(3) %}
+                      <button type="button" class="day-chip" data-saved-day="{{ loop.index0 }}" title="{{ day_routines | format_day_workouts }}">
+                        D{{ loop.index }}
+                      </button>
+                    {% endfor %}
+                  </div>
+                </td>
+                <td>
+                  <div style="display:flex;gap:.4rem;align-items:center;">
+                    <button type="button"
+                            class="btn ghost"
+                            style="min-height:2rem;padding:.25rem .75rem;"
+                            data-edit-template
+                            data-id="{{ wt.workout_id }}"
+                            data-goal="{{ wt.target_goal.replace('fallback_', '') }}"
+                            data-routines='{{ wt.routines | tojson }}'>
+                      Edit
+                    </button>
+                    <form method="POST" action="{{ url_for('admin') }}" style="margin:0;">
+                      <input type="hidden" name="action" value="delete_template">
+                      <input type="hidden" name="workout_id" value="{{ wt.workout_id }}">
+                      <button type="submit" class="btn ghost" style="min-height:2rem;padding:.25rem .75rem;">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- JSON Serialization Backup/Restore & File Audit Log -->
+    <div class="row row-even" style="margin-top:16px">
+      <div class="card">
+        <h2>Template Serialization (JSON Backup &amp; Restore)</h2>
+        <p class="sub" style="margin-bottom:1rem;">
+          Export serialized <code>WorkoutPlan</code> templates to UTF-8 JSON or upload a JSON backup to reconstruct and validate objects.
+        </p>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;">
+          <a href="{{ url_for('admin_export_templates') }}" class="btn">Export Templates (.JSON)</a>
+        </div>
+        <form method="POST" action="{{ url_for('admin_import_templates') }}" enctype="multipart/form-data">
+          <label>Restore / Import Templates from JSON
+            <input type="file" name="template_file" accept=".json,application/json" required>
+          </label>
+          <button type="submit" class="btn ghost">Upload &amp; Reconstruct Objects</button>
+        </form>
+      </div>
+
+<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem;">
+          <h2 style="margin:0;">File Audit Log</h2>
+          <a href="{{ url_for('admin_export_log') }}" class="btn ghost" style="min-height:2rem;padding:.25rem .75rem;">Export Log (.TXT)</a>
+        </div>
+        {% if audit_logs %}
+          <ul class="plain" style="max-height:16rem;overflow-y:auto;font-size:.85rem;">
+            {% for entry in audit_logs %}
+              <li style="padding:.4rem 0;"><code>{{ entry }}</code></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="sub" style="margin:0;">No file audit events recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Paired Fallback Diet Templates Overview -->
+    {% if diet_templates %}
+      <div class="card" style="margin-top:16px">
+        <h2>Fallback Diet Templates<em>Paired with fallback workout goals</em></h2>
+        <div class="tbl">
+          <table>
+            <thead><tr><th>ID</th><th>Goal Key</th><th>Daily Target</th><th>Default Meals</th></tr></thead>
+            <tbody>
+              {% for dt in diet_templates %}
+                <tr>
+                  <td>{{ dt.diet_id }}</td>
+                  <td><span class="pill blue">{{ dt.target_goal }}</span></td>
+                  <td>{{ dt.calories_daily }} kcal</td>
+                  <td style="white-space:normal;">{{ dt.meals|join(' · ') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- User Metric Logs -->
+    <div class="card" style="margin-top:16px">
+      <div class="toolbar">
+        <h2 id="h-metric-logs">User Metric Logs</h2>
+        <input id="usearch" type="search" placeholder="Filter by name or email" aria-label="Filter logs">
+      </div>
+      {% if logs %}
+        <div class="tbl">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">User</th>
+                <th scope="col">Email</th>
+                <th scope="col">Weight</th>
+                <th scope="col">Height</th>
+                <th scope="col">BMI</th>
+                <th scope="col">Category</th>
+                <th scope="col">TDEE</th>
+                <th scope="col">Recorded</th>
+              </tr>
+            </thead>
+            <tbody id="utbody">
+              {% for l in logs %}
+                <tr>
+                  <td class="wt-row-idx">{{ loop.index }}</td>
+                  <td><span class="avatar" aria-hidden="true">{{ (l.first_name[0] if l.first_name else '?')|upper }}</span>{{ l.first_name }} {{ l.last_name }}</td>
+                  <td>{{ l.email }}</td>
+                  <td>{{ l.user_weight }} kg</td>
+                  <td>{{ l.user_height }} cm</td>
+                  <td>{{ l.user_bmi }}</td>
+                  <td><span class="pill {% if l.user_bmi_category != 'Normal weight' %}warn{% endif %}">{{ l.user_bmi_category }}</span></td>
+                  <td>{{ l.tdee_score }} kcal</td>
+                  <td>{{ l.date_recorded }}</td>
+                </tr>
+              {% endfor %}
+              <tr id="logs-empty-row" hidden>
+                <td colspan="9" style="text-align:center;color:var(--mute);padding:1.25rem;">No metric logs match your filter.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="wt-index-bar" id="logs-index" role="navigation" aria-label="User metric logs pages" hidden></div>
+      {% else %}
+        <p class="sub" style="margin:0;">No user metric logs recorded yet.</p>
+      {% endif %}
+    </div>
+  </main>
+
+  {% include 'planprev.html' %}
+  <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='planprev.js') }}" defer></script>
+</body>
+</html>

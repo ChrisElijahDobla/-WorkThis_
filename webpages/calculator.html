@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Check BMI – WorkThis</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='a11y.js') }}"></script>
+</head>
+<body data-page="calculator" class="intro">
+  {% include 'nav.html' %}
+  <div class="bgfx" aria-hidden="true">
+    <svg class="plate bgplate bp1" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+    <svg class="plate bgplate bp2" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="35" stroke-dasharray="4 6"/><circle cx="50" cy="50" r="14"/><circle cx="50" cy="50" r="4" fill="currentColor"/><path d="M50 4v10M50 86v10M4 50h10M86 50h10"/></svg>
+  </div>
+  <main id="main">
+    {% include 'ftue.html' %}
+
+    <h1>Check your BMI</h1>
+    <p class="sub">Enter your measurements and goal. You will get a plan built from your result.</p>
+
+    <!-- === START OF STEP 4 UPDATE === -->
+    {% if notice %}
+      <div class="note" role="status">{{ notice }}</div>
+    {% endif %}
+    {% if error %}
+      <p class="err" role="alert">{{ error }}</p>
+    {% endif %}
+
+    {% set cur_w = draft.w if draft else (latest.user_weight if latest else '') %}
+    {% set cur_h = draft.h if draft else (latest.user_height if latest else '') %}
+    {% set cur_age = draft.age if draft else (latest.user_age if latest else 25) %}
+    {% set cur_sex = draft.sex if draft else (user.gender if user and user.gender else 'f') %}
+    {% set cur_goal = draft.goal if draft else 'lose' %}
+    {% set cur_days = draft.days if draft else 4 %}
+
+    <div class="split">
+      <form id="bmi" class="card" method="POST" action="{{ url_for('calculator') }}" aria-label="BMI calculator">
+        <div class="f2">
+          <label>Weight (kg)
+            <input name="w" id="w-in" type="number" inputmode="decimal" step="0.1" min="20" max="400" required value="{{ cur_w }}">
+          </label>
+          <label>Height (cm)
+            <input name="h" id="h-in" type="number" inputmode="decimal" step="0.1" min="100" max="250" required value="{{ cur_h }}">
+          </label>
+          <label>Age
+            <input name="age" type="number" min="14" max="100" required value="{{ cur_age }}">
+          </label>
+          <label>Sex
+            <select name="sex">
+              <option value="f" {% if cur_sex == 'f' %}selected{% endif %}>Female</option>
+              <option value="m" {% if cur_sex == 'm' %}selected{% endif %}>Male</option>
+            </select>
+          </label>
+          <label>Goal
+            <select name="goal">
+              <option value="lose" {% if cur_goal == 'lose' %}selected{% endif %}>Weight loss</option>
+              <option value="maintain" {% if cur_goal == 'maintain' %}selected{% endif %}>Maintenance</option>
+              <option value="gain" {% if cur_goal == 'gain' %}selected{% endif %}>Weight gain</option>
+            </select>
+          </label>
+          <label>Workout days per week
+            <select name="days">
+              {% for d in [2, 3, 4, 5, 6] %}
+                <option value="{{ d }}" {% if cur_days == d %}selected{% endif %}>{{ d }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+        <p id="live" class="sub" aria-live="polite" style="margin:0 0 1rem"></p>
+        <button type="submit" id="calc-btn" class="btn">Preview My Plan</button>
+      </form>
+      <!-- === END OF STEP 4 UPDATE === -->
+
+      <div class="stack">
+        <section class="card" aria-labelledby="h-ranges">
+          <h2 id="h-ranges">Standard BMI ranges</h2>
+          <ul class="ranges" role="list">
+            <li data-cat="Underweight"><i class="sw" style="background:var(--g1)" aria-hidden="true"></i><span class="rname">Underweight</span><span class="rval">Below 18.5</span><span class="you" hidden>Your BMI</span></li>
+            <li data-cat="Normal weight"><i class="sw" style="background:var(--g2)" aria-hidden="true"></i><span class="rname">Normal weight</span><span class="rval">18.5 – 24.9</span><span class="you" hidden>Your BMI</span></li>
+            <li data-cat="Overweight"><i class="sw" style="background:var(--g3)" aria-hidden="true"></i><span class="rname">Overweight</span><span class="rval">25 – 29.9</span><span class="you" hidden>Your BMI</span></li>
+            <li data-cat="Obese"><i class="sw" style="background:var(--g4)" aria-hidden="true"></i><span class="rname">Obese</span><span class="rval">30 and above</span><span class="you" hidden>Your BMI</span></li>
+          </ul>
+          <p class="fine">BMI is a screening number. It does not measure body fat or muscle.</p>
+        </section>
+
+        <section class="card qa" id="guide" aria-labelledby="h-guide">
+          <h2 id="h-guide">Quick guide</h2>
+          <details><summary>What is BMI?</summary><p class="ans">Body Mass Index compares your weight to your height: weight in kilograms divided by height in metres squared. It places you in a range (underweight, normal, overweight or obese).</p></details>
+          <details><summary>What is TDEE?</summary><p class="ans">Total Daily Energy Expenditure is the number of calories your body burns in a day: what you burn at rest, plus movement and exercise. WorkThis estimates it from your height, weight, age, sex and workout days, then adjusts it for your goal.</p></details>
+          <details><summary>Why does frequency matter?</summary><p class="ans">The more days a week you work out, the more active you are, so your TDEE and calorie target go up. Choose a number of days you can keep up every week.</p></details>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='calculator.js') }}" defer></script>
+</body>
+</html>
