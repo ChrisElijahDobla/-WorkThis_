@@ -17,7 +17,7 @@ app.jinja_env.filters["format_day_workouts"] = format_day_workouts
 DB_CONFIG = {
     "host": "localhost",
     "user": "root",
-    "password": "Betterced.3115",
+    "password": "",
     "port": 3306,
     "database": "wthis_db"
 }
