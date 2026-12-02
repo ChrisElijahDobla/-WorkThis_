@@ -875,7 +875,7 @@ class FileService:
 
         for folder in (self.exports_dir, self.uploads_dir, self.logs_dir):
             folder.mkdir(parents=True, exist_ok=True)
-
+    
     def log_event(self, category: str, message: str) -> Optional[str]:
         """Appends ('a' mode) timestamped events to storage/logs/workthis.log with safe error handling."""
         log_file = self.logs_dir / "workthis.log"
@@ -900,7 +900,7 @@ class FileService:
             return [], "Log file not found yet; it will be created automatically on the next action."
         except PermissionError:
             return [], f"Permission denied reading audit log ({log_file}). Continuing safely."
-
+        
     def export_metrics_csv(self, user_id: int) -> Path:
         """Writes ('w' mode) a user's MySQL User_metric history to a CSV file."""
         conn = self.db_manager.get_connection()
@@ -1229,8 +1229,8 @@ class PlanEngine:
     @staticmethod
     def calculate_metrics(weight_kg: float, height_cm: float, age: int, gender: str, goal: str, workout_days: int) -> Dict[str, Any]:
         metrics = UserMetrics(height_cm=height_cm, weight_kg=weight_kg)
-        if age < 14 or age > 100:
-            raise ValueError("[STATE REJECTED] Age must be between 14 and 100.")
+        if age < 18 or age > 100:
+            raise ValueError("[STATE REJECTED] Age must be between 18 and 100.")
         if goal not in ("lose", "maintain", "gain"):
             raise ValueError("[STATE REJECTED] Please choose a valid fitness goal.")
         if workout_days < 1 or workout_days > 7:
